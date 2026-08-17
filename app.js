@@ -323,10 +323,18 @@ function mostrarAlunos() {
 
 
     const alunosDaTurma =
-        alunos.filter(
+    alunos
+        .filter(
             aluno =>
                 aluno.turmaId ===
                 turmaAtual.id
+        )
+        .sort((a, b) =>
+            a.nome.localeCompare(
+                b.nome,
+                "pt-BR",
+                { sensitivity: "base" }
+            )
         );
 
 
@@ -503,10 +511,18 @@ function abrirChamada() {
 
 
     const alunosDaTurma =
-        alunos.filter(
+    alunos
+        .filter(
             aluno =>
                 aluno.turmaId ===
                 turmaAtual.id
+        )
+        .sort((a, b) =>
+            a.nome.localeCompare(
+                b.nome,
+                "pt-BR",
+                { sensitivity: "base" }
+            )
         );
 
 
@@ -597,7 +613,7 @@ function abrirChamada() {
                     aluno.nome,
 
                 status:
-                    "presente",
+                    "pendente",
 
                 justificativa:
                     "",
@@ -648,13 +664,57 @@ function mostrarListaChamada() {
             );
 
 
-            let botoes = "";
-
+            let botoes = "";          
+            
 
             if (
-                registro.status ===
-                "presente"
-            ) {
+    registro.status ===
+    "pendente"
+) {
+
+    botoes = `
+
+        <button
+            class="presente"
+            onclick="
+                marcarPresente(
+                    ${index}
+                )
+            "
+        >
+            🟢 Presente
+        </button>
+
+        <button
+            class="faltou"
+            onclick="
+                marcarFalta(
+                    ${index}
+                )
+            "
+        >
+            🔴 Falta
+        </button>
+
+        <button
+            class="justificada"
+            onclick="
+                marcarJustificada(
+                    ${index}
+                )
+            "
+        >
+            🟡 Justificar
+        </button>
+
+    `;
+
+}
+
+else if (
+    registro.status ===
+    "presente"
+) {
 
                 botoes = `
 
@@ -784,8 +844,20 @@ function mostrarListaChamada() {
                 >
 
                     <strong>
-                        ${registro.nome}
-                    </strong>
+    ${registro.nome}
+</strong>
+
+<div style="margin-top:4px;">
+    ${
+        registro.status === "pendente"
+            ? "⚪ Aguardando chamada"
+            : registro.status === "presente"
+                ? "🟢 Presença confirmada"
+                : registro.status === "falta"
+                    ? "🔴 Falta registrada"
+                    : "🟡 Falta justificada"
+    }
+</div>
 
                 </div>
 
@@ -1824,10 +1896,18 @@ function gerarRelatorio() {
 
 
     const alunosDaTurma =
-        alunos.filter(
+    alunos
+        .filter(
             aluno =>
                 aluno.turmaId ===
                 turmaAtual.id
+        )
+        .sort((a, b) =>
+            a.nome.localeCompare(
+                b.nome,
+                "pt-BR",
+                { sensitivity: "base" }
+            )
         );
 
 
@@ -2644,10 +2724,18 @@ function gerarPDFRelatorio() {
     // ======================================
 
     const alunosDaTurma =
-        alunos.filter(
+    alunos
+        .filter(
             aluno =>
                 aluno.turmaId ===
                 turmaAtual.id
+        )
+        .sort((a, b) =>
+            a.nome.localeCompare(
+                b.nome,
+                "pt-BR",
+                { sensitivity: "base" }
+            )
         );
 
 
