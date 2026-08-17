@@ -6,19 +6,12 @@
     box-sizing: border-box;
 }
 
-
-/* =========================================================
-   CONFIGURAÇÕES GERAIS
-========================================================= */
-
 html {
     scroll-behavior: smooth;
 }
 
-
 body {
     margin: 0;
-
     font-family:
         -apple-system,
         BlinkMacSystemFont,
@@ -28,9 +21,7 @@ body {
         sans-serif;
 
     background: #eef2f7;
-
     color: #1f2937;
-
     min-height: 100vh;
 }
 
@@ -40,19 +31,9 @@ body {
 ========================================================= */
 
 #app {
-
     width: 100%;
-
-    max-width: 600px;
-
     min-height: 100vh;
-
-    margin: 0 auto;
-
-    background: #ffffff;
-
-    box-shadow:
-        0 0 30px rgba(0, 0, 0, 0.06);
+    background: #f8fafc;
 }
 
 
@@ -60,7 +41,19 @@ body {
    CABEÇALHO
 ========================================================= */
 
-header {
+.app-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+
+    height: 72px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 28px;
 
     background:
         linear-gradient(
@@ -71,76 +64,456 @@ header {
 
     color: white;
 
-    padding: 24px 20px;
-
-    text-align: center;
-
     box-shadow:
-        0 3px 10px rgba(37, 99, 235, 0.20);
+        0 4px 15px rgba(15, 23, 42, 0.15);
+
+    z-index: 1000;
 }
 
 
-header h1 {
+/* =========================================================
+   CABEÇALHO - ESQUERDA
+========================================================= */
+
+.header-esquerda {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+
+/* =========================================================
+   BOTÃO MENU
+========================================================= */
+
+.botao-menu {
+    width: 44px;
+    min-height: 44px;
 
     margin: 0;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 10px;
+
+    background: rgba(255, 255, 255, 0.12);
+
+    color: white;
 
     font-size: 24px;
 
-    font-weight: 700;
+    box-shadow: none;
+}
+
+.botao-menu:hover {
+    background: rgba(255, 255, 255, 0.20);
+    box-shadow: none;
+}
+
+.botao-menu:active {
+    transform: scale(0.94);
 }
 
 
 /* =========================================================
-   CONTEÚDO
+   LOGO
+========================================================= */
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+}
+
+.logo-icone {
+    font-size: 25px;
+}
+
+
+/* =========================================================
+   INFORMAÇÕES DO CABEÇALHO
+========================================================= */
+
+.header-info {
+    font-size: 14px;
+    font-weight: 500;
+
+    opacity: 0.92;
+}
+
+
+/* =========================================================
+   MENU LATERAL
+========================================================= */
+
+.menu-lateral {
+    position: fixed;
+
+    top: 72px;
+    left: 0;
+    bottom: 0;
+
+    width: 280px;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #ffffff;
+
+    border-right: 1px solid #e5e7eb;
+
+    box-shadow:
+        5px 0 20px rgba(15, 23, 42, 0.08);
+
+    z-index: 1100;
+
+    transform: translateX(-100%);
+
+    transition:
+        transform 0.25s ease;
+}
+
+.menu-lateral.menu-aberto {
+    transform: translateX(0);
+}
+
+
+/* =========================================================
+   TÍTULO DO MENU
+========================================================= */
+
+.menu-titulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 22px 20px;
+
+    border-bottom: 1px solid #eef2f7;
+}
+
+.menu-titulo > span {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 12px;
+
+    background: #eff6ff;
+
+    font-size: 23px;
+}
+
+.menu-titulo strong {
+    display: block;
+
+    color: #111827;
+
+    font-size: 15px;
+}
+
+.menu-titulo small {
+    display: block;
+
+    margin-top: 3px;
+
+    color: #6b7280;
+
+    font-size: 12px;
+}
+
+
+/* =========================================================
+   NAVEGAÇÃO
+========================================================= */
+
+.menu-navegacao {
+    padding: 14px 12px;
+
+    overflow-y: auto;
+}
+
+.item-menu {
+    width: 100%;
+
+    min-height: 48px;
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    margin: 3px 0;
+    padding: 11px 13px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: transparent;
+
+    color: #374151;
+
+    font-size: 15px;
+    font-weight: 600;
+
+    box-shadow: none;
+
+    text-align: left;
+}
+
+.item-menu:hover {
+    background: #f1f5f9;
+
+    color: #1d4ed8;
+
+    box-shadow: none;
+}
+
+.item-menu.ativo {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.menu-icone {
+    width: 25px;
+
+    text-align: center;
+
+    font-size: 19px;
+}
+
+.menu-texto {
+    flex: 1;
+}
+
+.seta-menu {
+    margin-left: auto;
+
+    font-size: 22px;
+
+    color: #94a3b8;
+
+    transition:
+        transform 0.2s ease;
+}
+
+
+/* =========================================================
+   SUBMENU
+========================================================= */
+
+.submenu {
+    display: none;
+
+    padding: 3px 0 7px 48px;
+}
+
+.submenu.submenu-aberto {
+    display: block;
+}
+
+.submenu button {
+    width: 100%;
+
+    min-height: 40px;
+
+    margin: 2px 0;
+
+    padding: 8px 10px;
+
+    background: transparent;
+
+    color: #64748b;
+
+    font-size: 14px;
+
+    text-align: left;
+
+    box-shadow: none;
+}
+
+.submenu button:hover {
+    background: #f8fafc;
+
+    color: #2563eb;
+
+    box-shadow: none;
+}
+
+
+/* =========================================================
+   RODAPÉ DO MENU
+========================================================= */
+
+.menu-rodape {
+    margin-top: auto;
+
+    display: flex;
+    justify-content: space-between;
+
+    padding: 16px 20px;
+
+    border-top: 1px solid #eef2f7;
+
+    color: #94a3b8;
+}
+
+.menu-rodape small {
+    color: #94a3b8;
+
+    font-size: 11px;
+}
+
+
+/* =========================================================
+   OVERLAY
+========================================================= */
+
+.menu-overlay {
+    position: fixed;
+
+    inset: 0;
+
+    background: rgba(15, 23, 42, 0.45);
+
+    z-index: 1050;
+
+    opacity: 0;
+    visibility: hidden;
+
+    transition:
+        opacity 0.25s ease;
+}
+
+.menu-overlay.overlay-visivel {
+    opacity: 1;
+    visibility: visible;
+}
+
+
+/* =========================================================
+   CONTEÚDO PRINCIPAL
 ========================================================= */
 
 main {
+    width: 100%;
 
-    padding: 20px;
-}
+    max-width: 1100px;
 
+    margin: 0 auto;
 
-h1 {
-
-    margin-top: 0;
-
-    font-size: 26px;
-
-    line-height: 1.2;
-}
-
-
-h2 {
-
-    margin-top: 0;
-
-    margin-bottom: 18px;
-
-    font-size: 21px;
-
-    color: #111827;
-}
-
-
-h3 {
-
-    color: #111827;
+    padding:
+        108px 28px 40px;
 }
 
 
 /* =========================================================
-   TEXTOS
+   TELAS
 ========================================================= */
 
-p {
+.tela {
+    width: 100%;
+}
 
-    line-height: 1.5;
+.oculto {
+    display: none !important;
 }
 
 
-small {
+/* =========================================================
+   TÍTULOS
+========================================================= */
 
+h1 {
+    margin:
+        0 0 10px;
+
+    color: #111827;
+
+    font-size: 28px;
+    line-height: 1.2;
+
+    letter-spacing: -0.5px;
+}
+
+h2 {
+    margin:
+        0 0 8px;
+
+    color: #111827;
+
+    font-size: 21px;
+
+    letter-spacing: -0.2px;
+}
+
+h3 {
+    color: #111827;
+}
+
+p {
+    line-height: 1.5;
+}
+
+small {
     color: #6b7280;
+}
+
+
+/* =========================================================
+   CABEÇALHO DA PÁGINA
+========================================================= */
+
+.pagina-cabecalho {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 25px;
+
+    margin-bottom: 28px;
+}
+
+.pagina-label {
+    display: block;
+
+    margin-bottom: 7px;
+
+    color: #2563eb;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    letter-spacing: 1px;
+}
+
+.pagina-cabecalho p {
+    margin: 0;
+
+    color: #64748b;
+
+    font-size: 15px;
+}
+
+.botao-nova-turma {
+    width: auto;
+
+    min-width: 155px;
+
+    margin: 0;
 }
 
 
@@ -149,7 +522,6 @@ small {
 ========================================================= */
 
 button {
-
     width: 100%;
 
     min-height: 50px;
@@ -160,13 +532,13 @@ button {
 
     border: none;
 
-    border-radius: 12px;
+    border-radius: 11px;
 
     background: #2563eb;
 
     color: white;
 
-    font-size: 17px;
+    font-size: 16px;
 
     font-weight: 600;
 
@@ -176,43 +548,285 @@ button {
         transform 0.12s ease,
         box-shadow 0.12s ease,
         background 0.12s ease;
-
+    
     box-shadow:
         0 3px 8px rgba(37, 99, 235, 0.18);
 }
 
-
 button:hover {
-
     background: #1d4ed8;
 
     box-shadow:
-        0 5px 12px rgba(37, 99, 235, 0.22);
+        0 5px 14px rgba(37, 99, 235, 0.22);
 }
 
-
 button:active {
-
     transform: scale(0.98);
 
     box-shadow: none;
 }
 
 
-/* Botão secundário */
+/* =========================================================
+   BOTÃO SECUNDÁRIO
+========================================================= */
 
 .botao-secundario {
-
     background: #64748b;
 
     box-shadow:
         0 3px 8px rgba(100, 116, 139, 0.18);
 }
 
-
 .botao-secundario:hover {
-
     background: #475569;
+}
+
+
+/* =========================================================
+   CARDS DE RESUMO
+========================================================= */
+
+.cards-resumo {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 16px;
+
+    margin-bottom: 32px;
+}
+
+.card-resumo {
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+    padding: 19px;
+
+    border:
+        1px solid #e5e7eb;
+
+    border-radius: 16px;
+
+    background: #ffffff;
+
+    box-shadow:
+        0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.card-icone {
+    width: 48px;
+    height: 48px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 13px;
+
+    background: #eff6ff;
+
+    font-size: 23px;
+}
+
+.card-resumo span {
+    display: block;
+
+    margin-bottom: 3px;
+
+    color: #64748b;
+
+    font-size: 13px;
+}
+
+.card-resumo strong {
+    display: block;
+
+    color: #111827;
+
+    font-size: 25px;
+}
+
+
+/* =========================================================
+   SEÇÕES
+========================================================= */
+
+.secao-turmas,
+.acoes-rapidas {
+    margin-bottom: 35px;
+}
+
+.secao-cabecalho {
+    margin-bottom: 16px;
+}
+
+.secao-cabecalho p {
+    margin: 0;
+
+    color: #64748b;
+
+    font-size: 14px;
+}
+
+
+/* =========================================================
+   TURMAS
+========================================================= */
+
+#lista-turmas {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 14px;
+}
+
+.turma {
+    position: relative;
+
+    padding: 18px;
+
+    margin: 0;
+
+    border:
+        1px solid #e2e8f0;
+
+    border-radius: 15px;
+
+    background: #ffffff;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 3px 10px rgba(15, 23, 42, 0.04);
+
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.turma:hover {
+    border-color: #93c5fd;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 18px rgba(15, 23, 42, 0.08);
+}
+
+.turma:active {
+    transform: scale(0.985);
+}
+
+.turma h3 {
+    margin:
+        0 0 7px;
+
+    font-size: 17px;
+}
+
+.turma p {
+    margin: 4px 0;
+
+    color: #64748b;
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   AÇÕES RÁPIDAS
+========================================================= */
+
+.grid-acoes {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 14px;
+}
+
+.acao-card {
+    min-height: 145px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-start;
+    justify-content: center;
+
+    gap: 5px;
+
+    margin: 0;
+
+    padding: 18px;
+
+    border:
+        1px solid #e5e7eb;
+
+    border-radius: 15px;
+
+    background: #ffffff;
+
+    color: #111827;
+
+    text-align: left;
+
+    box-shadow:
+        0 3px 10px rgba(15, 23, 42, 0.04);
+}
+
+.acao-card:hover {
+    background: #ffffff;
+
+    border-color: #93c5fd;
+
+    color: #111827;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 18px rgba(15, 23, 42, 0.08);
+}
+
+.acao-icone {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-bottom: 5px;
+
+    border-radius: 11px;
+
+    background: #eff6ff;
+
+    font-size: 20px;
+}
+
+.acao-card > span:not(.acao-icone) {
+    font-size: 15px;
+
+    font-weight: 700;
+}
+
+.acao-card small {
+    font-size: 12px;
+
+    color: #64748b;
 }
 
 
@@ -221,26 +835,26 @@ button:active {
 ========================================================= */
 
 label {
-
     display: block;
 
     margin-top: 18px;
-
     margin-bottom: 7px;
 
-    font-weight: 600;
-
     color: #374151;
-}
 
+    font-size: 14px;
+
+    font-weight: 600;
+}
 
 input,
 textarea,
 select {
-
     width: 100%;
 
-    padding: 14px 15px;
+    min-height: 48px;
+
+    padding: 13px 14px;
 
     border:
         1px solid #d1d5db;
@@ -260,85 +874,18 @@ select {
         box-shadow 0.15s ease;
 }
 
-
 input:focus,
 textarea:focus,
 select:focus {
-
     border-color: #2563eb;
 
     box-shadow:
         0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
-
 input::placeholder,
 textarea::placeholder {
-
     color: #9ca3af;
-}
-
-
-/* =========================================================
-   TURMAS
-========================================================= */
-
-.turma {
-
-    padding: 18px;
-
-    margin-bottom: 13px;
-
-    border-radius: 14px;
-
-    background: #ffffff;
-
-    border:
-        1px solid #e5e7eb;
-
-    cursor: pointer;
-
-    box-shadow:
-        0 2px 7px rgba(0, 0, 0, 0.04);
-
-    transition:
-        transform 0.12s ease,
-        box-shadow 0.12s ease,
-        border-color 0.12s ease;
-}
-
-
-.turma:hover {
-
-    border-color: #93c5fd;
-
-    box-shadow:
-        0 5px 15px rgba(0, 0, 0, 0.07);
-}
-
-
-.turma:active {
-
-    transform: scale(0.985);
-}
-
-
-.turma h3 {
-
-    margin:
-        0 0 7px 0;
-
-    font-size: 18px;
-}
-
-
-.turma p {
-
-    margin: 3px 0;
-
-    color: #6b7280;
-
-    font-size: 14px;
 }
 
 
@@ -347,7 +894,6 @@ textarea::placeholder {
 ========================================================= */
 
 .aluno {
-
     padding: 15px 16px;
 
     margin-bottom: 9px;
@@ -357,11 +903,14 @@ textarea::placeholder {
 
     border-radius: 11px;
 
-    background: #f9fafb;
+    background: #ffffff;
 
     font-size: 16px;
 
     font-weight: 500;
+
+    box-shadow:
+        0 2px 7px rgba(15, 23, 42, 0.03);
 }
 
 
@@ -370,11 +919,9 @@ textarea::placeholder {
 ========================================================= */
 
 .registro-chamada {
-
     display: flex;
 
     align-items: center;
-
     justify-content: space-between;
 
     gap: 12px;
@@ -391,12 +938,10 @@ textarea::placeholder {
     background: #ffffff;
 
     box-shadow:
-        0 2px 6px rgba(0, 0, 0, 0.04);
+        0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
-
 .registro-chamada span {
-
     flex: 1;
 
     font-weight: 600;
@@ -404,9 +949,7 @@ textarea::placeholder {
     line-height: 1.3;
 }
 
-
 .registro-chamada button {
-
     width: auto;
 
     min-width: 125px;
@@ -419,36 +962,29 @@ textarea::placeholder {
 }
 
 
-/* Presente */
+/* =========================================================
+   PRESENTE / FALTA
+========================================================= */
 
 .registro-chamada button.presente {
-
     background: #16a34a;
 
     box-shadow:
         0 3px 8px rgba(22, 163, 74, 0.18);
 }
 
-
 .registro-chamada button.presente:hover {
-
     background: #15803d;
 }
 
-
-/* Falta */
-
 .registro-chamada button.faltou {
-
     background: #dc2626;
 
     box-shadow:
         0 3px 8px rgba(220, 38, 38, 0.18);
 }
 
-
 .registro-chamada button.faltou:hover {
-
     background: #b91c1c;
 }
 
@@ -458,7 +994,6 @@ textarea::placeholder {
 ========================================================= */
 
 .data-chamada {
-
     margin-bottom: 12px;
 
     padding: 10px 12px;
@@ -478,7 +1013,6 @@ textarea::placeholder {
 ========================================================= */
 
 .aula-dupla {
-
     margin-top: 18px;
 
     padding: 14px;
@@ -491,9 +1025,7 @@ textarea::placeholder {
     border-radius: 11px;
 }
 
-
 .checkbox-label {
-
     display: flex;
 
     align-items: center;
@@ -507,12 +1039,11 @@ textarea::placeholder {
     font-weight: 600;
 }
 
-
 .checkbox-label input {
-
     width: 21px;
-
     height: 21px;
+
+    min-height: auto;
 
     margin: 0;
 
@@ -525,7 +1056,6 @@ textarea::placeholder {
 ========================================================= */
 
 hr {
-
     border: 0;
 
     border-top:
@@ -537,65 +1067,142 @@ hr {
 
 
 /* =========================================================
-   OCULTAR TELAS
+   RESPONSIVIDADE
 ========================================================= */
 
-.oculto {
+@media (max-width: 800px) {
 
-    display: none !important;
+    main {
+        padding:
+            100px 20px 35px;
+    }
+
+    .grid-acoes {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    #lista-turmas {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
 }
 
 
 /* =========================================================
-   RESPONSIVIDADE
+   CELULAR
 ========================================================= */
 
 @media (max-width: 600px) {
 
     body {
-
-        background: #ffffff;
+        background: #f8fafc;
     }
 
+    .app-header {
+        height: 64px;
 
-    #app {
-
-        max-width: none;
-
-        width: 100%;
-
-        box-shadow: none;
+        padding: 0 14px;
     }
 
+    .menu-lateral {
+        top: 64px;
+
+        width: min(290px, 85vw);
+    }
+
+    .logo {
+        font-size: 17px;
+    }
+
+    .logo-icone {
+        font-size: 22px;
+    }
+
+    .header-info {
+        font-size: 12px;
+    }
 
     main {
-
-        padding: 18px 16px;
+        padding:
+            88px 15px 30px;
     }
 
-
     h1 {
-
         font-size: 24px;
     }
 
-
     h2 {
+        font-size: 20px;
+    }
+
+    .pagina-cabecalho {
+        flex-direction: column;
+
+        align-items: stretch;
+
+        gap: 16px;
+    }
+
+    .botao-nova-turma {
+        width: 100%;
+    }
+
+    .cards-resumo {
+        gap: 10px;
+
+        margin-bottom: 26px;
+    }
+
+    .card-resumo {
+        padding: 15px;
+
+        gap: 10px;
+    }
+
+    .card-icone {
+        width: 42px;
+        height: 42px;
 
         font-size: 20px;
     }
 
-
-    button {
-
-        min-height: 52px;
-
-        font-size: 17px;
+    .card-resumo strong {
+        font-size: 22px;
     }
 
+    #lista-turmas {
+        grid-template-columns: 1fr;
+    }
+
+    .grid-acoes {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 10px;
+    }
+
+    .acao-card {
+        min-height: 135px;
+
+        padding: 15px;
+    }
+
+    button {
+        min-height: 52px;
+
+        font-size: 16px;
+    }
+
+    input,
+    textarea,
+    select {
+        font-size: 16px;
+
+        min-height: 48px;
+    }
 
     .registro-chamada {
-
         align-items: stretch;
 
         flex-direction: column;
@@ -603,67 +1210,59 @@ hr {
         gap: 10px;
     }
 
-
     .registro-chamada span {
-
         padding:
             3px 2px;
     }
 
-
     .registro-chamada button {
-
         width: 100%;
 
         min-height: 48px;
     }
-
-
-    .turma {
-
-        padding: 17px;
-    }
-
-
-    input,
-    textarea,
-    select {
-
-        font-size: 16px;
-
-        min-height: 48px;
-    }
-
 }
 
 
 /* =========================================================
-   TELAS MUITO PEQUENAS
+   CELULARES PEQUENOS
 ========================================================= */
 
 @media (max-width: 380px) {
 
     main {
-
-        padding: 15px 12px;
+        padding:
+            85px 12px 25px;
     }
 
+    .app-header {
+        padding: 0 10px;
+    }
 
-    button {
-
+    .logo {
         font-size: 16px;
     }
 
-
-    .turma {
-
-        padding: 15px;
+    .header-info {
+        display: none;
     }
 
-
-    .aluno {
-
-        padding: 13px;
+    .cards-resumo {
+        grid-template-columns: 1fr;
     }
 
+    .grid-acoes {
+        grid-template-columns: 1fr;
+    }
+
+    .acao-card {
+        min-height: 100px;
+
+        flex-direction: row;
+
+        align-items: center;
+    }
+
+    .acao-icone {
+        margin-bottom: 0;
+    }
 }
