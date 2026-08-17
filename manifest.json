@@ -1,0 +1,11 @@
+{
+    "name": "Chamada Escolar",
+    "short_name": "Chamada",
+    "description": "Sistema de controle de frequência escolar",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#2563eb",
+    "lang": "pt-BR",
+    "orientation": "portrait"
+}

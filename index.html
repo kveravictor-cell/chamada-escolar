@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>📚 Chamada Escolar</title>
+
+<link rel="manifest" href="/manifest.json">
+
+<meta name="theme-color" content="#2563eb">
+
+<link
+    rel="stylesheet"
+    href="style.css"
+>
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================
+         TELA INICIAL
+    ====================================== -->
+
+    <div
+        id="tela-inicial"
+        class="tela"
+    >
+
+        <h1>
+            📚 Chamada Escolar
+        </h1>
+
+
+        <button
+            onclick="abrirCadastroTurma()"
+        >
+            ➕ Nova turma
+        </button>
+
+
+        <h2>
+            Minhas turmas
+        </h2>
+
+
+    <div
+        id="lista-turmas"
+        >
+        </div>
+
+        <br>
+
+<button onclick="fazerBackup()">
+    💾 Fazer backup
+</button>
+
+<button onclick="abrirRestauracao()">
+    ♻️ Restaurar backup
+</button>
+
+<input
+    type="file"
+    id="arquivo-backup"
+    accept=".json"
+    style="display: none"
+    onchange="restaurarBackup(event)"
+>
+
+<br>
+<br>
+
+
+
+    <br>
+
+
+    <button
+        onclick="iniciarNovoSemestre()"
+        >
+        🔄 Iniciar novo semestre
+    </button>
+
+</div>
+
+    <!-- =====================================
+         CADASTRO DE TURMA
+    ====================================== -->
+
+    <div
+        id="tela-cadastro"
+        class="tela oculto"
+    >
+
+        <h1>
+            📚 Nova turma
+        </h1>
+
+
+        <label>
+            Nome da turma
+        </label>
+
+
+        <input
+            type="text"
+            id="nome-turma"
+            placeholder="Ex.: EJA 8º ANO E"
+        >
+
+
+        <label>
+            Disciplina
+        </label>
+
+
+        <input
+            type="text"
+            id="disciplina"
+            placeholder="Ex.: Língua Portuguesa"
+        >
+
+
+        <button
+            onclick="salvarTurma()"
+        >
+            💾 Salvar turma
+        </button>
+
+
+        <button
+            onclick="voltarInicio()"
+        >
+            ← Voltar
+        </button>
+
+    </div>
+
+
+
+    <!-- =====================================
+         TELA DA TURMA
+    ====================================== -->
+
+    <div
+        id="tela-turma"
+        class="tela oculto"
+    >
+
+        <h1 id="titulo-turma">
+            Turma
+        </h1>
+
+
+        <p id="disciplina-turma">
+        </p>
+
+
+        <button
+            onclick="abrirCadastroAluno()"
+        >
+            ➕ Adicionar aluno
+        </button>
+
+
+        <h2>
+            👥 Alunos
+        </h2>
+
+
+        <div
+            id="lista-alunos"
+        >
+        </div>
+
+
+        <hr>
+
+
+        <h2>
+            📋 Nova chamada
+        </h2>
+
+
+        <label>
+            Data da aula
+        </label>
+
+
+        <input
+            type="date"
+            id="data-aula"
+        >
+
+
+        <br>
+        <br>
+
+
+        <label>
+
+            <input
+                type="checkbox"
+                id="aula-dupla"
+            >
+
+            ☑ Aula dupla
+
+            <small>
+                (vale 2 aulas)
+            </small>
+
+        </label>
+
+
+        <br>
+        <br>
+
+
+        <button
+            onclick="abrirChamada()"
+        >
+            📋 Fazer chamada
+        </button>
+
+
+        <br>
+        <br>
+
+
+        <button
+            onclick="abrirHistorico()"
+        >
+            📋 Histórico de chamadas
+        </button>
+
+
+        <br>
+        <br>
+
+
+        <!-- NOVO BOTÃO -->
+
+        <button
+            onclick="abrirRelatorio()"
+        >
+            📊 Relatório de frequência
+        </button>
+
+
+        <br>
+        <br>
+
+
+        <button
+            onclick="voltarInicio()"
+        >
+            ← Voltar para turmas
+        </button>
+
+    </div>
+
+
+
+    <!-- =====================================
+         CADASTRO DE ALUNO
+    ====================================== -->
+
+    <div
+        id="tela-cadastro-aluno"
+        class="tela oculto"
+    >
+
+        <h1>
+            👤 Novo aluno
+        </h1>
+
+
+        <label>
+            Nome do aluno
+        </label>
+
+
+        <input
+            type="text"
+            id="nome-aluno"
+            placeholder="Digite o nome do aluno"
+        >
+
+
+        <button
+            onclick="salvarAluno()"
+        >
+            💾 Salvar aluno
+        </button>
+
+
+        <button
+            onclick="voltarTurma()"
+        >
+            ← Voltar
+        </button>
+
+    </div>
+
+
+
+    <!-- =====================================
+         TELA DA CHAMADA
+    ====================================== -->
+
+    <div
+        id="tela-chamada"
+        class="tela oculto"
+    >
+
+        <h1>
+            📋 Chamada
+        </h1>
+
+
+        <h2 id="titulo-chamada">
+        </h2>
+
+
+        <p>
+
+            📅
+
+            <span
+                id="data-chamada-texto"
+            >
+            </span>
+
+        </p>
+
+
+        <div
+            id="lista-chamada"
+        >
+        </div>
+
+
+        <br>
+
+
+        <button
+            onclick="salvarChamada()"
+        >
+            💾 Salvar chamada
+        </button>
+
+
+        <button
+            onclick="voltarTurma()"
+        >
+            ← Voltar
+        </button>
+
+    </div>
+
+
+
+    <!-- =====================================
+         HISTÓRICO DE CHAMADAS
+    ====================================== -->
+
+    <div
+        id="tela-historico"
+        class="tela oculto"
+    >
+
+        <h1>
+            📋 Histórico de chamadas
+        </h1>
+
+
+        <h2 id="titulo-historico">
+        </h2>
+
+
+        <div
+            id="lista-historico"
+        >
+        </div>
+
+
+        <br>
+
+<button
+    onclick="voltarTurma()"
+>
+    ← Voltar para turma
+</button>
+
+    </div>
+
+
+
+    <!-- =====================================
+         RELATÓRIO DE FREQUÊNCIA
+    ====================================== -->
+
+    <div
+        id="tela-relatorio"
+        class="tela oculto"
+    >
+
+        <h1>
+            📊 Relatório de frequência
+        </h1>
+
+
+        <h2 id="titulo-relatorio">
+        </h2>
+
+
+        <div
+    id="lista-relatorio"
+>
+</div>
+
+
+<br>
+
+
+<button
+    onclick="gerarPDFRelatorio()"
+>
+    📄 Gerar PDF
+</button>
+
+
+<br>
+<br>
+
+
+<button
+    onclick="voltarTurma()"
+>
+    ← Voltar
+</button>
+
+    </div>
+
+<!-- =====================================
+     DETALHAMENTO DO ALUNO
+====================================== -->
+
+<div
+    id="tela-detalhes-aluno"
+    class="tela oculto"
+>
+
+    <h1>
+        📋 Detalhamento da frequência
+    </h1>
+
+
+    <h2 id="titulo-detalhes-aluno">
+    </h2>
+
+
+    <div
+        id="resumo-detalhes-aluno"
+    >
+    </div>
+
+
+    <hr>
+
+
+    <h3>
+        📅 Histórico de aulas
+    </h3>
+
+
+    <div
+        id="lista-detalhes-aluno"
+    >
+    </div>
+
+
+    <br>
+
+
+    <button
+        onclick="voltarRelatorio()"
+    >
+        ← Voltar para relatório
+    </button>
+
+</div>
+
+    <!-- =====================================
+         JAVASCRIPT
+    ====================================== -->
+    
+    <script src="/libs/jspdf.umd.min.js"></script>
+    <script src="app.js"></script>
+    
+    <script>
+    if ("serviceWorker" in navigator) {
+
+        window.addEventListener("load", () => {
+
+            navigator.serviceWorker
+                .register("/service-worker.js")
+                .then(() => {
+
+                    console.log(
+                        "✅ Service Worker registrado."
+                    );
+
+                })
+                .catch(erro => {
+
+                    console.error(
+                        "❌ Erro ao registrar Service Worker:",
+                        erro
+                    );
+
+                });
+
+        });
+
+    }
+</script>
+
+</body>
+
+</html>
