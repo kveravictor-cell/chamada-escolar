@@ -1648,8 +1648,19 @@ function visualizarChamada(
                 >
 
                     <strong>
-                        ${aluno.nome}
+                      ${aluno.nome}
                     </strong>
+
+                    <button
+                        type="button"
+                    onclick="
+                         editarNomeAlunoHistorico(
+                         ${aluno.alunoId}
+                      )
+            "
+>
+    ✏️ Editar nome
+</button>
 
 
                     <p>
@@ -1757,7 +1768,196 @@ function visualizarChamada(
         botao
     );
 }
+// ==========================================
+// EDITAR NOME DO ALUNO NO HISTÓRICO
+// ==========================================
 
+function editarNomeAlunoHistorico(
+    alunoId
+) {
+
+    // Procura o aluno no cadastro principal
+
+    const alunoCadastro =
+        alunos.find(
+            aluno =>
+                aluno.id === alunoId
+        );
+
+
+    if (!alunoCadastro) {
+
+        alert(
+            "Aluno não encontrado."
+        );
+
+        return;
+    }
+
+
+    // Pede o novo nome
+
+    const novoNome =
+        prompt(
+            "Digite o nome correto do aluno:",
+            alunoCadastro.nome
+        );
+
+
+    // Cancelou
+
+    if (
+        novoNome === null
+    ) {
+
+        return;
+    }
+
+
+    const nomeCorrigido =
+        novoNome.trim();
+
+
+    // Nome vazio
+
+    if (!nomeCorrigido) {
+
+        alert(
+            "O nome não pode ficar vazio."
+        );
+
+        return;
+    }
+
+
+    // ==========================================
+    // CONFIRMAÇÃO
+    // ==========================================
+
+    if (
+        nomeCorrigido ===
+        alunoCadastro.nome
+    ) {
+
+        return;
+    }
+
+
+    const confirmar =
+        confirm(
+
+            "Alterar o nome de:\n\n" +
+
+            alunoCadastro.nome +
+
+            "\n\npara:\n\n" +
+
+            nomeCorrigido +
+
+            "\n\n" +
+
+            "Essa alteração será aplicada " +
+            "às chamadas já salvas desse aluno.\n\n" +
+
+            "Deseja continuar?"
+
+        );
+
+
+    if (!confirmar) {
+
+        return;
+    }
+
+
+    // ==========================================
+    // ALTERAR CADASTRO PRINCIPAL
+    // ==========================================
+
+    alunoCadastro.nome =
+        nomeCorrigido;
+
+
+    // ==========================================
+    // ALTERAR TODAS AS CHAMADAS SALVAS
+    // ==========================================
+
+    chamadas.forEach(
+        chamada => {
+
+            chamada.alunos.forEach(
+                registro => {
+
+                    if (
+                        registro.alunoId ===
+                        alunoId
+                    ) {
+
+                        registro.nome =
+                            nomeCorrigido;
+
+                    }
+
+                }
+            );
+
+        }
+    );
+
+
+    // ==========================================
+    // SALVAR ALUNOS
+    // ==========================================
+
+    localStorage.setItem(
+        "alunos",
+        JSON.stringify(
+            alunos
+        )
+    );
+
+
+    // ==========================================
+    // SALVAR CHAMADAS
+    // ==========================================
+
+    try {
+
+        localStorage.setItem(
+            "chamadas",
+            JSON.stringify(
+                chamadas
+            )
+        );
+
+    }
+
+    catch (erro) {
+
+        console.error(
+            erro
+        );
+
+        alert(
+            "Não foi possível salvar a alteração."
+        );
+
+        return;
+    }
+
+
+    alert(
+        "✅ Nome alterado com sucesso!"
+    );
+
+
+    // ==========================================
+    // ATUALIZAR HISTÓRICO
+    // ==========================================
+
+    mostrarHistorico();
+
+}
 
 // ==========================================
 // VISUALIZAR ATESTADO
