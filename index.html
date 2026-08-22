@@ -12,7 +12,19 @@
 
     <title>📚 Chamada Escolar</title>
 
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="/chamada-escolar/manifest.json">
+
+    <link
+            rel="icon"
+            type="image/png"
+            sizes="192x192"
+            href="/chamada-escolar/icon-192.png"
+    >
+
+    <link
+    rel="apple-touch-icon"
+    href="/chamada-escolar/icon-192.png"
+>
 
     <meta
         name="theme-color"
@@ -952,7 +964,7 @@
             window.addEventListener("load", () => {
 
                 navigator.serviceWorker
-                    .register("/service-worker.js")
+                    .register("/chamada-escolar/service-worker.js")
                     .then(() => {
 
                         console.log(
