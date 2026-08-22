@@ -28,6 +28,10 @@ let turmaAtual = null;
 
 let chamadaAtual = [];
 
+// ID da chamada que está sendo editada.
+// Se for null, significa que é uma chamada nova.
+let chamadaEmEdicaoId = null;
+
 
 // ==========================================
 // INICIALIZAÇÃO
@@ -482,11 +486,164 @@ function voltarTurma() {
 }
 
 
+
+// ==========================================
+// APOIO PARA AULA NORMAL E AULA DUPLA
+// ==========================================
+
+function criarSituacaoAula(
+    status = "pendente",
+    justificativa = "",
+    atestado = null
+) {
+    return {
+        status,
+        justificativa,
+        atestado
+    };
+}
+
+
+function garantirAulasRegistro(
+    registro,
+    aulaDupla = true
+) {
+    if (!aulaDupla) {
+        return registro;
+    }
+
+    if (
+        !Array.isArray(registro.aulas) ||
+        registro.aulas.length < 2
+    ) {
+        const statusAntigo =
+            registro.status || "pendente";
+
+        const justificativaAntiga =
+            registro.justificativa || "";
+
+        const atestadoAntigo =
+            registro.atestado || null;
+
+        registro.aulas = [
+            criarSituacaoAula(
+                statusAntigo,
+                justificativaAntiga,
+                atestadoAntigo
+            ),
+            criarSituacaoAula(
+                statusAntigo,
+                justificativaAntiga,
+                atestadoAntigo
+            )
+        ];
+    }
+
+    return registro;
+}
+
+
+function obterSituacoesRegistro(
+    chamada,
+    registro
+) {
+    if (chamada.aulaDupla) {
+        if (
+            Array.isArray(registro.aulas) &&
+            registro.aulas.length >= 2
+        ) {
+            return [
+                registro.aulas[0],
+                registro.aulas[1]
+            ];
+        }
+
+        // Compatibilidade com chamadas duplas antigas:
+        // o único status antigo valia para as duas aulas.
+        const situacaoAntiga =
+            criarSituacaoAula(
+                registro.status || "pendente",
+                registro.justificativa || "",
+                registro.atestado || null
+            );
+
+        return [
+            { ...situacaoAntiga },
+            { ...situacaoAntiga }
+        ];
+    }
+
+    if (
+        Array.isArray(registro.aulas) &&
+        registro.aulas.length > 0
+    ) {
+        return [registro.aulas[0]];
+    }
+
+    return [
+        criarSituacaoAula(
+            registro.status || "pendente",
+            registro.justificativa || "",
+            registro.atestado || null
+        )
+    ];
+}
+
+
+function contarSituacoesChamada(
+    chamada
+) {
+    const totais = {
+        presente: 0,
+        falta: 0,
+        justificada: 0,
+        pendente: 0
+    };
+
+    chamada.alunos.forEach(
+        registro => {
+            obterSituacoesRegistro(
+                chamada,
+                registro
+            ).forEach(
+                situacao => {
+                    const status =
+                        situacao.status || "pendente";
+
+                    if (
+                        Object.prototype.hasOwnProperty.call(
+                            totais,
+                            status
+                        )
+                    ) {
+                        totais[status]++;
+                    }
+                }
+            );
+        }
+    );
+
+    return totais;
+}
+
+
 // ==========================================
 // ABRIR CHAMADA
 // ==========================================
 
 function abrirChamada() {
+
+    // Fluxo normal = nova chamada
+    chamadaEmEdicaoId = null;
+
+    const botaoSalvar =
+        document.querySelector(
+            '#tela-chamada button[onclick="salvarChamada()"]'
+        );
+
+    if (botaoSalvar) {
+        botaoSalvar.textContent = "💾 Salvar chamada";
+    }
 
     const data =
         document
@@ -604,24 +761,28 @@ function abrirChamada() {
 
     chamadaAtual =
         alunosDaTurma.map(
-            aluno => ({
+            aluno => {
 
-                alunoId:
-                    aluno.id,
+                if (aulaDupla) {
+                    return {
+                        alunoId: aluno.id,
+                        nome: aluno.nome,
+                        aulas: [
+                            criarSituacaoAula(),
+                            criarSituacaoAula()
+                        ]
+                    };
+                }
 
-                nome:
-                    aluno.nome,
+                return {
+                    alunoId: aluno.id,
+                    nome: aluno.nome,
+                    status: "pendente",
+                    justificativa: "",
+                    atestado: null
+                };
 
-                status:
-                    "pendente",
-
-                justificativa:
-                    "",
-
-                atestado:
-                    null
-
-            })
+            }
         );
 
 
@@ -634,342 +795,267 @@ function abrirChamada() {
 // LISTA DA CHAMADA
 // ==========================================
 
-function mostrarListaChamada() {
-
-    const lista =
-        document.getElementById(
-            "lista-chamada"
-        );
-
-
-    lista.innerHTML = "";
-
-
-    chamadaAtual.forEach(
-        (registro, index) => {
-
-            if (!registro.alunoId) {
-                return;
-            }
-
-
-            const div =
-                document.createElement(
-                    "div"
-                );
-
-
-            div.classList.add(
-                "registro-chamada"
-            );
-
-
-            let botoes = "";          
-            
-
-            if (
-    registro.status ===
-    "pendente"
+function textoSituacao(
+    status
 ) {
+    if (status === "presente") {
+        return "🟢 Presença confirmada";
+    }
 
-    botoes = `
+    if (status === "falta") {
+        return "🔴 Falta registrada";
+    }
 
+    if (status === "justificada") {
+        return "🟡 Falta justificada";
+    }
+
+    return "⚪ Aguardando chamada";
+}
+
+
+function botoesSituacao(
+    index,
+    aula = null
+) {
+    const parametroAula =
+        aula === null
+            ? ""
+            : `, ${aula}`;
+
+    return `
         <button
             class="presente"
-            onclick="
-                marcarPresente(
-                    ${index}
-                )
-            "
+            type="button"
+            onclick="marcarPresente(${index}${parametroAula})"
         >
             🟢 Presente
         </button>
 
         <button
             class="faltou"
-            onclick="
-                marcarFalta(
-                    ${index}
-                )
-            "
+            type="button"
+            onclick="marcarFalta(${index}${parametroAula})"
         >
             🔴 Falta
         </button>
 
         <button
             class="justificada"
-            onclick="
-                marcarJustificada(
-                    ${index}
-                )
-            "
+            type="button"
+            onclick="marcarJustificada(${index}${parametroAula})"
         >
             🟡 Justificar
         </button>
-
     `;
-
 }
 
-else if (
-    registro.status ===
-    "presente"
+
+function campoJustificativa(
+    index,
+    situacao,
+    aula = null
 ) {
-
-                botoes = `
-
-                    <button
-                        class="presente"
-                        onclick="
-                            marcarPresente(
-                                ${index}
-                            )
-                        "
-                    >
-                        🟢 Presente
-                    </button>
-
-
-                    <button
-                        class="faltou"
-                        onclick="
-                            marcarFalta(
-                                ${index}
-                            )
-                        "
-                    >
-                        🔴 Falta
-                    </button>
-
-                `;
-
-            }
-
-
-            else if (
-                registro.status ===
-                "falta"
-            ) {
-
-                botoes = `
-
-                    <button
-                        class="presente"
-                        onclick="
-                            marcarPresente(
-                                ${index}
-                            )
-                        "
-                    >
-                        🟢 Presente
-                    </button>
-
-
-                    <button
-                        class="faltou"
-                        onclick="
-                            marcarFalta(
-                                ${index}
-                            )
-                        "
-                    >
-                        🔴 Falta
-                    </button>
-
-
-                    <button
-                        class="justificada"
-                        onclick="
-                            marcarJustificada(
-                                ${index}
-                            )
-                        "
-                    >
-                        🟡 Justificar
-                    </button>
-
-                `;
-
-            }
-
-
-            else {
-
-                botoes = `
-
-                    <button
-                        class="presente"
-                        onclick="
-                            marcarPresente(
-                                ${index}
-                            )
-                        "
-                    >
-                        🟢 Presente
-                    </button>
-
-
-                    <button
-                        class="faltou"
-                        onclick="
-                            marcarFalta(
-                                ${index}
-                            )
-                        "
-                    >
-                        🔴 Falta
-                    </button>
-
-
-                    <button
-                        class="justificada"
-                        onclick="
-                            marcarJustificada(
-                                ${index}
-                            )
-                        "
-                    >
-                        🟡 Justificada
-                    </button>
-
-                `;
-
-            }
-
-
-            div.innerHTML = `
-
-                <div
-                    class="nome-aluno-chamada"
-                >
-
-                    <strong>
-    ${registro.nome}
-</strong>
-
-<div style="margin-top:4px;">
-    ${
-        registro.status === "pendente"
-            ? "⚪ Aguardando chamada"
-            : registro.status === "presente"
-                ? "🟢 Presença confirmada"
-                : registro.status === "falta"
-                    ? "🔴 Falta registrada"
-                    : "🟡 Falta justificada"
+    if (situacao.status !== "justificada") {
+        return "";
     }
-</div>
 
-                </div>
+    const sufixo =
+        aula === null
+            ? `${index}`
+            : `${index}-${aula}`;
 
+    const parametroAula =
+        aula === null
+            ? ""
+            : `, ${aula}`;
 
-                <div
-                    class="botoes-chamada"
+    return `
+        <div class="campo-justificativa">
+            <label>
+                Motivo da falta:
+            </label>
+
+            <textarea
+                id="justificativa-${sufixo}"
+                placeholder="Digite o motivo da falta..."
+                onchange="salvarTextoJustificativa(${index}${parametroAula})"
+            >${situacao.justificativa || ""}</textarea>
+
+            <div class="campo-atestado">
+                <label>
+                    📎 Atestado:
+                </label>
+
+                <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onchange="selecionarAtestado(${index}, this${parametroAula})"
                 >
 
-                    ${botoes}
-
-                </div>
-
-
-                ${
-                    registro.status ===
-                    "justificada"
-
-                    ?
-
-                    `
-
-                    <div
-                        class="campo-justificativa"
-                    >
-
-                        <label>
-                            Motivo da falta:
-                        </label>
+                <p>
+                    ${
+                        situacao.atestado
+                            ? "✅ Atestado anexado"
+                            : "Nenhum atestado anexado."
+                    }
+                </p>
+            </div>
+        </div>
+    `;
+}
 
 
-                        <textarea
-                            id="
-                                justificativa-${index}
-                            "
-                            placeholder="
-                                Digite o motivo da falta...
-                            "
-                            onchange="
-                                salvarTextoJustificativa(
-                                    ${index}
-                                )
-                            "
-                        >${registro.justificativa}</textarea>
+function mostrarListaChamada() {
+    const lista =
+        document.getElementById(
+            "lista-chamada"
+        );
 
+    lista.innerHTML = "";
 
-                        <div
-                            class="campo-atestado"
-                        >
+    const aulaDupla =
+        document
+            .getElementById("aula-dupla")
+            .checked;
 
-                            <label>
-                                📎 Atestado:
-                            </label>
+    chamadaAtual.forEach(
+        (registro, index) => {
+            if (!registro.alunoId) {
+                return;
+            }
 
+            const div =
+                document.createElement(
+                    "div"
+                );
 
-                            <input
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                onchange="
-                                    selecionarAtestado(
-                                        ${index},
-                                        this
-                                    )
-                                "
-                            >
-
-
-                            ${
-                                registro.atestado
-
-                                ?
-
-                                `
-
-                                <p>
-                                    ✅ Atestado anexado
-                                </p>
-
-                                `
-
-                                :
-
-                                `
-
-                                <p>
-                                    Nenhum atestado anexado.
-                                </p>
-
-                                `
-                            }
-
-                        </div>
-
-                    </div>
-
-                    `
-
-                    :
-
-                    ""
-
-                }
-
-            `;
-
-
-            lista.appendChild(
-                div
+            div.classList.add(
+                "registro-chamada"
             );
 
+            if (aulaDupla) {
+                garantirAulasRegistro(
+                    registro,
+                    true
+                );
+
+                const aula1 =
+                    registro.aulas[0];
+
+                const aula2 =
+                    registro.aulas[1];
+
+                div.innerHTML = `
+                    <div class="nome-aluno-chamada">
+                        <strong>
+                            ${registro.nome}
+                        </strong>
+                    </div>
+
+                    <div
+                        style="
+                            margin-top:12px;
+                            padding:10px;
+                            border:1px solid #ddd;
+                            border-radius:8px;
+                        "
+                    >
+                        <strong>1ª aula</strong>
+
+                        <div style="margin:6px 0;">
+                            ${textoSituacao(aula1.status)}
+                        </div>
+
+                        <div class="botoes-chamada">
+                            ${botoesSituacao(index, 0)}
+                        </div>
+
+                        ${campoJustificativa(index, aula1, 0)}
+                    </div>
+
+                    <div
+                        style="
+                            margin-top:12px;
+                            padding:10px;
+                            border:1px solid #ddd;
+                            border-radius:8px;
+                        "
+                    >
+                        <strong>2ª aula</strong>
+
+                        <div style="margin:6px 0;">
+                            ${textoSituacao(aula2.status)}
+                        </div>
+
+                        <div class="botoes-chamada">
+                            ${botoesSituacao(index, 1)}
+                        </div>
+
+                        ${campoJustificativa(index, aula2, 1)}
+                    </div>
+                `;
+            }
+            else {
+                const situacao =
+                    Array.isArray(registro.aulas)
+                        ? registro.aulas[0]
+                        : registro;
+
+                div.innerHTML = `
+                    <div class="nome-aluno-chamada">
+                        <strong>
+                            ${registro.nome}
+                        </strong>
+
+                        <div style="margin-top:4px;">
+                            ${textoSituacao(situacao.status)}
+                        </div>
+                    </div>
+
+                    <div class="botoes-chamada">
+                        ${botoesSituacao(index)}
+                    </div>
+
+                    ${campoJustificativa(index, situacao)}
+                `;
+            }
+
+            lista.appendChild(div);
         }
     );
+}
+
+
+function obterSituacaoEdicao(
+    index,
+    aula = null
+) {
+    const registro =
+        chamadaAtual[index];
+
+    if (!registro) {
+        return null;
+    }
+
+    if (aula !== null) {
+        garantirAulasRegistro(
+            registro,
+            true
+        );
+
+        return registro.aulas[aula];
+    }
+
+    if (
+        Array.isArray(registro.aulas) &&
+        registro.aulas.length > 0
+    ) {
+        return registro.aulas[0];
+    }
+
+    return registro;
 }
 
 
@@ -978,22 +1064,22 @@ else if (
 // ==========================================
 
 function marcarPresente(
-    index
+    index,
+    aula = null
 ) {
+    const situacao =
+        obterSituacaoEdicao(
+            index,
+            aula
+        );
 
-    chamadaAtual[index].status =
-        "presente";
+    if (!situacao) {
+        return;
+    }
 
-
-    chamadaAtual[index]
-        .justificativa =
-        "";
-
-
-    chamadaAtual[index]
-        .atestado =
-        null;
-
+    situacao.status = "presente";
+    situacao.justificativa = "";
+    situacao.atestado = null;
 
     mostrarListaChamada();
 }
@@ -1004,22 +1090,22 @@ function marcarPresente(
 // ==========================================
 
 function marcarFalta(
-    index
+    index,
+    aula = null
 ) {
+    const situacao =
+        obterSituacaoEdicao(
+            index,
+            aula
+        );
 
-    chamadaAtual[index].status =
-        "falta";
+    if (!situacao) {
+        return;
+    }
 
-
-    chamadaAtual[index]
-        .justificativa =
-        "";
-
-
-    chamadaAtual[index]
-        .atestado =
-        null;
-
+    situacao.status = "falta";
+    situacao.justificativa = "";
+    situacao.atestado = null;
 
     mostrarListaChamada();
 }
@@ -1030,22 +1116,24 @@ function marcarFalta(
 // ==========================================
 
 function marcarJustificada(
-    index
+    index,
+    aula = null
 ) {
+    const situacao =
+        obterSituacaoEdicao(
+            index,
+            aula
+        );
 
-    chamadaAtual[index].status =
-        "justificada";
-
-
-    if (
-        !chamadaAtual[index]
-            .justificativa
-    ) {
-
-        chamadaAtual[index]
-            .justificativa = "";
+    if (!situacao) {
+        return;
     }
 
+    situacao.status = "justificada";
+
+    if (!situacao.justificativa) {
+        situacao.justificativa = "";
+    }
 
     mostrarListaChamada();
 }
@@ -1056,22 +1144,34 @@ function marcarJustificada(
 // ==========================================
 
 function salvarTextoJustificativa(
-    index
+    index,
+    aula = null
 ) {
+    const sufixo =
+        aula === null
+            ? `${index}`
+            : `${index}-${aula}`;
 
     const campo =
         document.getElementById(
-            `justificativa-${index}`
+            `justificativa-${sufixo}`
         );
-
 
     if (!campo) {
         return;
     }
 
+    const situacao =
+        obterSituacaoEdicao(
+            index,
+            aula
+        );
 
-    chamadaAtual[index]
-        .justificativa =
+    if (!situacao) {
+        return;
+    }
+
+    situacao.justificativa =
         campo.value;
 }
 
@@ -1082,24 +1182,21 @@ function salvarTextoJustificativa(
 
 function selecionarAtestado(
     index,
-    input
+    input,
+    aula = null
 ) {
-
     const arquivo =
         input.files[0];
-
 
     if (!arquivo) {
         return;
     }
-
 
     if (
         !arquivo.type.startsWith(
             "image/"
         )
     ) {
-
         alert(
             "Selecione uma imagem."
         );
@@ -1107,32 +1204,33 @@ function selecionarAtestado(
         return;
     }
 
-
     const leitor =
         new FileReader();
 
-
     leitor.onload =
         function(event) {
-
             comprimirImagem(
                 event.target.result,
                 function(
                     imagemComprimida
                 ) {
+                    const situacao =
+                        obterSituacaoEdicao(
+                            index,
+                            aula
+                        );
 
-                    chamadaAtual[index]
-                        .atestado =
+                    if (!situacao) {
+                        return;
+                    }
+
+                    situacao.atestado =
                         imagemComprimida;
 
-
                     mostrarListaChamada();
-
                 }
             );
-
         };
-
 
     leitor.readAsDataURL(
         arquivo
@@ -1256,6 +1354,88 @@ function comprimirImagem(
 // ==========================================
 
 function salvarChamada() {
+    const aulaDupla =
+        document
+            .getElementById(
+                "aula-dupla"
+            )
+            .checked;
+
+    const temPendente =
+        chamadaAtual.some(
+            registro => {
+                if (aulaDupla) {
+                    garantirAulasRegistro(
+                        registro,
+                        true
+                    );
+
+                    return registro.aulas.some(
+                        aula =>
+                            aula.status === "pendente"
+                    );
+                }
+
+                const situacao =
+                    Array.isArray(registro.aulas)
+                        ? registro.aulas[0]
+                        : registro;
+
+                return situacao.status === "pendente";
+            }
+        );
+
+    if (temPendente) {
+        alert(
+            "⚠️ Ainda existem alunos sem chamada.\n\n" +
+            "Marque Presente, Falta ou Justificada em todas as aulas."
+        );
+        return;
+    }
+
+    if (chamadaEmEdicaoId !== null) {
+        const indiceChamada =
+            chamadas.findIndex(
+                chamada =>
+                    chamada.id === chamadaEmEdicaoId
+            );
+
+        if (indiceChamada === -1) {
+            alert(
+                "Não foi possível encontrar a chamada para edição."
+            );
+            chamadaEmEdicaoId = null;
+            return;
+        }
+
+        chamadas[indiceChamada].alunos =
+            chamadaAtual.map(
+                aluno => ({ ...aluno })
+            );
+
+        try {
+            localStorage.setItem(
+                "chamadas",
+                JSON.stringify(chamadas)
+            );
+        }
+        catch (erro) {
+            console.error(erro);
+            alert(
+                "Não foi possível salvar as alterações da chamada."
+            );
+            return;
+        }
+
+        chamadaEmEdicaoId = null;
+
+        alert(
+            "✅ Chamada atualizada com sucesso!"
+        );
+
+        abrirHistorico();
+        return;
+    }
 
     const data =
         document
@@ -1264,123 +1444,173 @@ function salvarChamada() {
             )
             .value;
 
-
-    const aulaDupla =
-        document
-            .getElementById(
-                "aula-dupla"
-            )
-            .checked;
-
-
-    const registro = {
-
-        id: Date.now(),
-
-        turmaId:
-            turmaAtual.id,
-
-        data:
-            data,
-
-        aulaDupla:
-            aulaDupla,
-
-        alunos:
-            chamadaAtual
-
-    };
-
-
-    chamadas.push(
-        registro
-    );
-
-
-    try {
-
-        localStorage.setItem(
-            "chamadas",
-            JSON.stringify(
-                chamadas
-            )
+    if (!data) {
+        alert(
+            "Selecione a data da aula."
         );
-
+        return;
     }
 
-    catch (erro) {
+    const registro = {
+        id: Date.now(),
+        turmaId: turmaAtual.id,
+        data,
+        aulaDupla,
+        alunos:
+            chamadaAtual.map(
+                aluno => ({ ...aluno })
+            )
+    };
 
+    chamadas.push(registro);
+
+    try {
+        localStorage.setItem(
+            "chamadas",
+            JSON.stringify(chamadas)
+        );
+    }
+    catch (erro) {
+        chamadas.pop();
+        console.error(erro);
         alert(
             "Não foi possível salvar a chamada. " +
             "O armazenamento pode estar cheio."
         );
-
-
-        console.error(
-            erro
-        );
-
-
         return;
     }
 
-
-    const quantidadePorAula =
-        aulaDupla
-            ? 2
-            : 1;
-
-
-    const faltasNormais =
-        chamadaAtual.filter(
-            aluno =>
-                aluno.alunoId &&
-                aluno.status ===
-                "falta"
-        ).length;
-
-
-    const faltasJustificadas =
-        chamadaAtual.filter(
-            aluno =>
-                aluno.alunoId &&
-                aluno.status ===
-                "justificada"
-        ).length;
-
-
-    const faltasRegistradas =
-        (
-            faltasNormais +
-            faltasJustificadas
-        )
-        *
-        quantidadePorAula;
-
-
-    const faltasConsideradas =
-        faltasNormais *
-        quantidadePorAula;
-
+    const totais =
+        contarSituacoesChamada(
+            registro
+        );
 
     alert(
-
         `Chamada salva!\n\n` +
-
-        `Faltas registradas: ` +
-        `${faltasRegistradas}\n` +
-
-        `Justificadas: ` +
-        `${faltasJustificadas *
-            quantidadePorAula}\n` +
-
-        `Faltas consideradas: ` +
-        `${faltasConsideradas}`
-
+        `Presenças: ${totais.presente}\n` +
+        `Faltas registradas: ${totais.falta + totais.justificada}\n` +
+        `Justificadas: ${totais.justificada}\n` +
+        `Faltas consideradas: ${totais.falta}`
     );
 
-
     voltarTurma();
+}
+
+
+// ==========================================
+// EDITAR CHAMADA SALVA
+// ==========================================
+
+function editarChamada(
+    id
+) {
+    const chamada =
+        chamadas.find(
+            item =>
+                item.id === id
+        );
+
+    if (!chamada) {
+        alert(
+            "Chamada não encontrada."
+        );
+        return;
+    }
+
+    const turmaDaChamada =
+        turmas.find(
+            turma =>
+                turma.id === chamada.turmaId
+        );
+
+    if (!turmaDaChamada) {
+        alert(
+            "A turma desta chamada não foi encontrada."
+        );
+        return;
+    }
+
+    turmaAtual = turmaDaChamada;
+    chamadaEmEdicaoId = chamada.id;
+
+    chamadaAtual =
+        chamada.alunos.map(
+            aluno => ({
+                ...aluno,
+                aulas:
+                    Array.isArray(aluno.aulas)
+                        ? aluno.aulas.map(
+                            aula => ({ ...aula })
+                        )
+                        : aluno.aulas
+            })
+        );
+
+    // Ao editar uma aula dupla antiga, converte o status
+    // único para duas aulas iguais. A partir da edição,
+    // cada aula poderá ser alterada separadamente.
+    if (chamada.aulaDupla) {
+        chamadaAtual.forEach(
+            registro =>
+                garantirAulasRegistro(
+                    registro,
+                    true
+                )
+        );
+    }
+
+    esconderTodasAsTelas();
+
+    document
+        .getElementById(
+            "tela-chamada"
+        )
+        .classList.remove(
+            "oculto"
+        );
+
+    document
+        .getElementById(
+            "titulo-chamada"
+        )
+        .textContent =
+        turmaAtual.nome +
+        " — Editando chamada";
+
+    document
+        .getElementById(
+            "data-chamada-texto"
+        )
+        .textContent =
+        formatarData(
+            chamada.data
+        );
+
+    document
+        .getElementById(
+            "data-aula"
+        )
+        .value =
+        chamada.data;
+
+    document
+        .getElementById(
+            "aula-dupla"
+        )
+        .checked =
+        !!chamada.aulaDupla;
+
+    const botaoSalvar =
+        document.querySelector(
+            '#tela-chamada button[onclick="salvarChamada()"]'
+        );
+
+    if (botaoSalvar) {
+        botaoSalvar.textContent =
+            "💾 Salvar alterações";
+    }
+
+    mostrarListaChamada();
 }
 
 
@@ -1419,132 +1649,90 @@ function abrirHistorico() {
 // ==========================================
 
 function mostrarHistorico() {
-
     const lista =
         document.getElementById(
             "lista-historico"
         );
 
-
     lista.innerHTML = "";
-
 
     const chamadasDaTurma =
         chamadas
             .filter(
                 chamada =>
-                    chamada.turmaId ===
-                    turmaAtual.id
+                    chamada.turmaId === turmaAtual.id
             )
             .sort(
                 (a, b) =>
-                    b.data.localeCompare(
-                        a.data
-                    )
+                    b.data.localeCompare(a.data)
             );
 
-
-    if (
-        chamadasDaTurma.length === 0
-    ) {
-
+    if (chamadasDaTurma.length === 0) {
         lista.innerHTML = `
-
             <p>
                 Nenhuma chamada registrada.
             </p>
-
         `;
-
         return;
     }
 
-
     chamadasDaTurma.forEach(
         chamada => {
-
             const div =
                 document.createElement(
                     "div"
                 );
 
-
             div.classList.add(
                 "item-historico"
             );
 
-
-            const quantidadePorAula =
-                chamada.aulaDupla
-                    ? 2
-                    : 1;
-
-
-            const faltas =
-                chamada.alunos.filter(
-                    aluno =>
-                        aluno.status ===
-                        "falta"
-                ).length *
-                quantidadePorAula;
-
-
-            const justificadas =
-                chamada.alunos.filter(
-                    aluno =>
-                        aluno.status ===
-                        "justificada"
-                ).length *
-                quantidadePorAula;
-
+            const totais =
+                contarSituacoesChamada(
+                    chamada
+                );
 
             div.innerHTML = `
-
                 <h3>
-                    📅 ${formatarData(
-                        chamada.data
-                    )}
+                    📅 ${formatarData(chamada.data)}
                 </h3>
-
 
                 <p>
                     ${
                         chamada.aulaDupla
-                            ? "☑ Aula dupla"
+                            ? "☑ Aula dupla (2 aulas)"
                             : "Aula normal"
                     }
                 </p>
 
-
                 <p>
-                    🔴 Faltas:
-                    ${faltas}
+                    🟢 Presenças: ${totais.presente}
                 </p>
 
-
                 <p>
-                    🟡 Justificadas:
-                    ${justificadas}
+                    🔴 Faltas: ${totais.falta}
                 </p>
 
+                <p>
+                    🟡 Justificadas: ${totais.justificada}
+                </p>
 
                 <button
-                    onclick="
-                        visualizarChamada(
-                            ${chamada.id}
-                        )
-                    "
+                    type="button"
+                    onclick="visualizarChamada(${chamada.id})"
                 >
                     👁️ Ver chamada
                 </button>
 
+                <button
+                    type="button"
+                    onclick="editarChamada(${chamada.id})"
+                >
+                    ✏️ Editar chamada
+                </button>
             `;
 
-
-            lista.appendChild(
-                div
-            );
-
+            lista.appendChild(div);
         }
     );
 }
@@ -1557,217 +1745,141 @@ function mostrarHistorico() {
 function visualizarChamada(
     id
 ) {
-
     const chamada =
         chamadas.find(
             item =>
                 item.id === id
         );
 
-
     if (!chamada) {
         return;
     }
-
 
     const lista =
         document.getElementById(
             "lista-historico"
         );
 
-
     lista.innerHTML = `
-
         <h3>
-            📅 ${formatarData(
-                chamada.data
-            )}
+            📅 ${formatarData(chamada.data)}
         </h3>
-
 
         <p>
             ${
                 chamada.aulaDupla
-                    ? "☑ Aula dupla"
-                    : "Aula normal"
+                    ? "☑ Aula dupla (2 aulas)"
+                    : "Aula normal (1 aula)"
             }
         </p>
 
-
         <hr>
-
     `;
-
 
     chamada.alunos.forEach(
         aluno => {
-
             const div =
                 document.createElement(
                     "div"
                 );
 
+            const situacoes =
+                obterSituacoesRegistro(
+                    chamada,
+                    aluno
+                );
 
-            let situacao = "";
+            const linhas =
+                situacoes.map(
+                    (situacao, indice) => {
+                        const titulo =
+                            chamada.aulaDupla
+                                ? `<strong>${indice + 1}ª aula:</strong> `
+                                : "";
 
+                        const justificativa =
+                            situacao.status === "justificada"
+                                ? `
+                                    <p>
+                                        <strong>Motivo:</strong>
+                                        ${situacao.justificativa || "Não informado"}
+                                    </p>
+                                    <p>
+                                        ${
+                                            situacao.atestado
+                                                ? "📎 Atestado anexado"
+                                                : "📎 Sem atestado"
+                                        }
+                                    </p>
+                                `
+                                : "";
 
-            if (
-                aluno.status ===
-                "presente"
-            ) {
-
-                situacao =
-                    "🟢 Presente";
-
-            }
-
-
-            else if (
-                aluno.status ===
-                "falta"
-            ) {
-
-                situacao =
-                    "🔴 Falta";
-
-            }
-
-
-            else {
-
-                situacao =
-                    "🟡 Falta justificada";
-
-            }
-
+                        return `
+                            <div style="margin-top:8px;">
+                                <p>
+                                    ${titulo}${textoSituacao(situacao.status)}
+                                </p>
+                                ${justificativa}
+                            </div>
+                        `;
+                    }
+                )
+                .join("");
 
             div.innerHTML = `
-
-                <div
-                    class="registro-historico-aluno"
-                >
-
+                <div class="registro-historico-aluno">
                     <strong>
-                      ${aluno.nome}
+                        ${aluno.nome}
                     </strong>
 
                     <button
                         type="button"
-                    onclick="
-                         editarNomeAlunoHistorico(
-                         ${aluno.alunoId}
-                      )
-            "
->
-    ✏️ Editar nome
-</button>
+                        onclick="editarNomeAlunoHistorico(${aluno.alunoId})"
+                    >
+                        ✏️ Editar nome
+                    </button>
 
-
-                    <p>
-                        ${situacao}
-                    </p>
-
-
-                    ${
-                        aluno.status ===
-                        "justificada"
-
-                        ?
-
-                        `
-
-                        <p>
-
-                            <strong>
-                                Motivo:
-                            </strong>
-
-                            ${
-                                aluno.justificativa ||
-                                "Não informado"
-                            }
-
-                        </p>
-
-
-                        ${
-                            aluno.atestado
-
-                            ?
-
-                            `
-
-                            <p>
-                                📎 Atestado anexado
-                            </p>
-
-
-                            <button
-                                onclick="
-                                    visualizarAtestado(
-                                        ${chamada.id},
-                                        ${aluno.alunoId}
-                                    )
-                                "
-                            >
-                                👁️ Ver atestado
-                            </button>
-
-                            `
-
-                            :
-
-                            `
-
-                            <p>
-                                📎 Sem atestado
-                            </p>
-
-                            `
-                        }
-
-                        `
-
-                        :
-
-                        ""
-
-                    }
-
+                    ${linhas}
                 </div>
-
-
                 <hr>
-
             `;
 
-
-            lista.appendChild(
-                div
-            );
-
+            lista.appendChild(div);
         }
     );
 
+    const botaoEditar =
+        document.createElement(
+            "button"
+        );
+
+    botaoEditar.textContent =
+        "✏️ Editar esta chamada";
+
+    botaoEditar.onclick =
+        function() {
+            editarChamada(id);
+        };
+
+    lista.appendChild(
+        botaoEditar
+    );
 
     const botao =
         document.createElement(
             "button"
         );
 
-
     botao.textContent =
         "← Voltar ao histórico";
-
 
     botao.onclick =
         mostrarHistorico;
 
-
-    lista.appendChild(
-        botao
-    );
+    lista.appendChild(botao);
 }
+
+
 // ==========================================
 // EDITAR NOME DO ALUNO NO HISTÓRICO
 // ==========================================
@@ -2085,255 +2197,137 @@ function abrirRelatorio() {
 // ==========================================
 
 function gerarRelatorio() {
-
     const lista =
         document.getElementById(
             "lista-relatorio"
         );
 
-
     lista.innerHTML = "";
 
-
     const alunosDaTurma =
-    alunos
-        .filter(
-            aluno =>
-                aluno.turmaId ===
-                turmaAtual.id
-        )
-        .sort((a, b) =>
-            a.nome.localeCompare(
-                b.nome,
-                "pt-BR",
-                { sensitivity: "base" }
+        alunos
+            .filter(
+                aluno =>
+                    aluno.turmaId === turmaAtual.id
             )
-        );
-
+            .sort(
+                (a, b) =>
+                    a.nome.localeCompare(
+                        b.nome,
+                        "pt-BR",
+                        { sensitivity: "base" }
+                    )
+            );
 
     const chamadasDaTurma =
         chamadas.filter(
             chamada =>
-                chamada.turmaId ===
-                turmaAtual.id
+                chamada.turmaId === turmaAtual.id
         );
 
-
-    if (
-        alunosDaTurma.length === 0
-    ) {
-
+    if (alunosDaTurma.length === 0) {
         lista.innerHTML = `
-
-            <p>
-                Nenhum aluno cadastrado.
-            </p>
-
+            <p>Nenhum aluno cadastrado.</p>
         `;
-
         return;
     }
 
-
-    if (
-        chamadasDaTurma.length === 0
-    ) {
-
+    if (chamadasDaTurma.length === 0) {
         lista.innerHTML = `
-
             <p>
-                Nenhuma chamada foi registrada
-                para esta turma.
+                Nenhuma chamada foi registrada para esta turma.
             </p>
-
         `;
-
         return;
     }
-
 
     alunosDaTurma.forEach(
         aluno => {
-
             let totalAulas = 0;
-
             let presencas = 0;
-
             let faltas = 0;
-
             let justificadas = 0;
-
 
             chamadasDaTurma.forEach(
                 chamada => {
-
-                    const peso =
-                        chamada.aulaDupla
-                            ? 2
-                            : 1;
-
-
-                    totalAulas += peso;
-
-
                     const registro =
                         chamada.alunos.find(
                             item =>
-                                item.alunoId ===
-                                aluno.id
+                                item.alunoId === aluno.id
                         );
-
 
                     if (!registro) {
                         return;
                     }
 
+                    const situacoes =
+                        obterSituacoesRegistro(
+                            chamada,
+                            registro
+                        );
 
-                    if (
-                        registro.status ===
-                        "presente"
-                    ) {
+                    totalAulas +=
+                        situacoes.length;
 
-                        presencas += peso;
-
-                    }
-
-
-                    else if (
-                        registro.status ===
-                        "falta"
-                    ) {
-
-                        faltas += peso;
-
-                    }
-
-
-                    else if (
-                        registro.status ===
-                        "justificada"
-                    ) {
-
-                        justificadas += peso;
-
-                    }
-
+                    situacoes.forEach(
+                        situacao => {
+                            if (situacao.status === "presente") {
+                                presencas++;
+                            }
+                            else if (situacao.status === "falta") {
+                                faltas++;
+                            }
+                            else if (situacao.status === "justificada") {
+                                justificadas++;
+                            }
+                        }
+                    );
                 }
             );
-
 
             const faltasConsideradas =
                 faltas;
 
-
-            let frequencia = 0;
-
-
-            if (
+            const frequencia =
                 totalAulas > 0
-            ) {
-
-                frequencia =
-                    (
+                    ? (
                         (
-                            totalAulas -
-                            faltasConsideradas
-                        )
-                        /
-                        totalAulas
-                    )
-                    * 100;
-
-            }
-
-
-            frequencia =
-                frequencia.toFixed(1);
-
+                            totalAulas - faltasConsideradas
+                        ) /
+                        totalAulas *
+                        100
+                    ).toFixed(1)
+                    : "0.0";
 
             const div =
                 document.createElement(
                     "div"
                 );
 
-
             div.classList.add(
                 "card-relatorio"
             );
 
-
             div.innerHTML = `
-
                 <h3>
                     👤 ${aluno.nome}
                 </h3>
 
-
-                <p>
-                    📚 Total de aulas:
-                    <strong>
-                        ${totalAulas}
-                    </strong>
-                </p>
-
-
-                <p>
-                    🟢 Presenças:
-                    <strong>
-                        ${presencas}
-                    </strong>
-                </p>
-
-
-                <p>
-                    🔴 Faltas:
-                    <strong>
-                        ${faltas}
-                    </strong>
-                </p>
-
-
-                <p>
-                    🟡 Justificadas:
-                    <strong>
-                        ${justificadas}
-                    </strong>
-                </p>
-
-
-                <p>
-                    ❌ Faltas consideradas:
-                    <strong>
-                        ${faltasConsideradas}
-                    </strong>
-                </p>
-
-
-                <p>
-                    📊 Frequência:
-                    <strong>
-                        ${frequencia}%
-                    </strong>
-                </p>
-
+                <p>📚 Total de aulas: <strong>${totalAulas}</strong></p>
+                <p>🟢 Presenças: <strong>${presencas}</strong></p>
+                <p>🔴 Faltas: <strong>${faltas}</strong></p>
+                <p>🟡 Justificadas: <strong>${justificadas}</strong></p>
+                <p>❌ Faltas consideradas: <strong>${faltasConsideradas}</strong></p>
+                <p>📊 Frequência: <strong>${frequencia}%</strong></p>
 
                 <button
-                    onclick="
-                        abrirDetalhesAluno(
-                            ${aluno.id}
-                        )
-                    "
+                    onclick="abrirDetalhesAluno(${aluno.id})"
                 >
                     👁️ Ver detalhes
                 </button>
-
             `;
 
-
-            lista.appendChild(
-                div
-            );
-
+            lista.appendChild(div);
         }
     );
 }
@@ -2397,279 +2391,159 @@ function abrirDetalhesAluno(
 function gerarDetalhesAluno(
     alunoId
 ) {
-
     const resumo =
         document.getElementById(
             "resumo-detalhes-aluno"
         );
-
 
     const lista =
         document.getElementById(
             "lista-detalhes-aluno"
         );
 
-
     resumo.innerHTML = "";
-
     lista.innerHTML = "";
-
 
     const chamadasDaTurma =
         chamadas.filter(
             chamada =>
-                chamada.turmaId ===
-                turmaAtual.id
+                chamada.turmaId === turmaAtual.id
         );
 
-
     let totalAulas = 0;
-
     let presencas = 0;
-
     let faltas = 0;
-
     let justificadas = 0;
-
 
     chamadasDaTurma.forEach(
         chamada => {
-
-            const peso =
-                chamada.aulaDupla
-                    ? 2
-                    : 1;
-
-
-            totalAulas += peso;
-
-
             const registro =
                 chamada.alunos.find(
                     aluno =>
-                        aluno.alunoId ===
-                        alunoId
+                        aluno.alunoId === alunoId
                 );
-
 
             if (!registro) {
                 return;
             }
 
+            const situacoes =
+                obterSituacoesRegistro(
+                    chamada,
+                    registro
+                );
 
-            if (
-                registro.status ===
-                "presente"
-            ) {
+            totalAulas += situacoes.length;
 
-                presencas += peso;
-
-            }
-
-
-            else if (
-                registro.status ===
-                "falta"
-            ) {
-
-                faltas += peso;
-
-            }
-
-
-            else if (
-                registro.status ===
-                "justificada"
-            ) {
-
-                justificadas += peso;
-
-            }
-
+            situacoes.forEach(
+                situacao => {
+                    if (situacao.status === "presente") {
+                        presencas++;
+                    }
+                    else if (situacao.status === "falta") {
+                        faltas++;
+                    }
+                    else if (situacao.status === "justificada") {
+                        justificadas++;
+                    }
+                }
+            );
         }
     );
-
 
     const faltasConsideradas =
         faltas;
 
-
-    let frequencia = 0;
-
-
-    if (
+    const frequencia =
         totalAulas > 0
-    ) {
-
-        frequencia =
-            (
+            ? (
                 (
-                    totalAulas -
-                    faltasConsideradas
-                )
-                /
-                totalAulas
-            )
-            * 100;
-
-    }
-
-
-    frequencia =
-        frequencia.toFixed(1);
-
+                    totalAulas - faltasConsideradas
+                ) /
+                totalAulas *
+                100
+            ).toFixed(1)
+            : "0.0";
 
     resumo.innerHTML = `
-
-        <div
-            class="card-resumo-aluno"
-        >
-
-            <p>
-                📚 Total de aulas:
-                <strong>
-                    ${totalAulas}
-                </strong>
-            </p>
-
-
-            <p>
-                🟢 Presenças:
-                <strong>
-                    ${presencas}
-                </strong>
-            </p>
-
-
-            <p>
-                🔴 Faltas:
-                <strong>
-                    ${faltas}
-                </strong>
-            </p>
-
-
-            <p>
-                🟡 Justificadas:
-                <strong>
-                    ${justificadas}
-                </strong>
-            </p>
-
-
-            <p>
-                ❌ Faltas consideradas:
-                <strong>
-                    ${faltasConsideradas}
-                </strong>
-            </p>
-
-
-            <p>
-                📊 Frequência:
-                <strong>
-                    ${frequencia}%
-                </strong>
-            </p>
-
+        <div class="card-resumo-aluno">
+            <p>📚 Total de aulas: <strong>${totalAulas}</strong></p>
+            <p>🟢 Presenças: <strong>${presencas}</strong></p>
+            <p>🔴 Faltas: <strong>${faltas}</strong></p>
+            <p>🟡 Justificadas: <strong>${justificadas}</strong></p>
+            <p>❌ Faltas consideradas: <strong>${faltasConsideradas}</strong></p>
+            <p>📊 Frequência: <strong>${frequencia}%</strong></p>
         </div>
-
     `;
-
 
     const chamadasOrdenadas =
         [...chamadasDaTurma].sort(
             (a, b) =>
-                a.data.localeCompare(
-                    b.data
-                )
+                a.data.localeCompare(b.data)
         );
-
 
     chamadasOrdenadas.forEach(
         chamada => {
-
             const registro =
                 chamada.alunos.find(
                     aluno =>
-                        aluno.alunoId ===
-                        alunoId
+                        aluno.alunoId === alunoId
                 );
-
 
             if (!registro) {
                 return;
             }
 
+            const situacoes =
+                obterSituacoesRegistro(
+                    chamada,
+                    registro
+                );
 
             const div =
                 document.createElement(
                     "div"
                 );
 
-
             div.classList.add(
                 "item-detalhe-aula"
             );
 
+            const linhas =
+                situacoes.map(
+                    (situacao, indice) => {
+                        const aula =
+                            chamada.aulaDupla
+                                ? `${indice + 1}ª aula — `
+                                : "";
 
-            let situacao = "";
+                        const justificativa =
+                            situacao.status === "justificada"
+                                ? `
+                                    <p>
+                                        <strong>Motivo:</strong>
+                                        ${situacao.justificativa || "Não informado"}
+                                    </p>
+                                `
+                                : "";
 
-            let classe = "";
-
-
-            if (
-                registro.status ===
-                "presente"
-            ) {
-
-                situacao =
-                    "🟢 Presente";
-
-                classe =
-                    "detalhe-presente";
-
-            }
-
-
-            else if (
-                registro.status ===
-                "falta"
-            ) {
-
-                situacao =
-                    "🔴 Falta";
-
-                classe =
-                    "detalhe-falta";
-
-            }
-
-
-            else {
-
-                situacao =
-                    "🟡 Falta justificada";
-
-                classe =
-                    "detalhe-justificada";
-
-            }
-
-
-            div.classList.add(
-                classe
-            );
-
+                        return `
+                            <div style="margin-top:8px;">
+                                <p>
+                                    <strong>
+                                        ${aula}${textoSituacao(situacao.status)}
+                                    </strong>
+                                </p>
+                                ${justificativa}
+                            </div>
+                        `;
+                    }
+                ).join("");
 
             div.innerHTML = `
-
                 <h3>
-                    📅 ${formatarData(
-                        chamada.data
-                    )}
+                    📅 ${formatarData(chamada.data)}
                 </h3>
-
 
                 <p>
                     ${
@@ -2679,104 +2553,19 @@ function gerarDetalhesAluno(
                     }
                 </p>
 
-
-                <p>
-                    <strong>
-                        ${situacao}
-                    </strong>
-                </p>
-
-
-                ${
-                    registro.status ===
-                    "justificada"
-
-                    ?
-
-                    `
-
-                    <p>
-
-                        <strong>
-                            Motivo:
-                        </strong>
-
-                        ${
-                            registro.justificativa ||
-                            "Não informado"
-                        }
-
-                    </p>
-
-
-                    ${
-                        registro.atestado
-
-                        ?
-
-                        `
-
-                        <p>
-                            📎 Atestado anexado
-                        </p>
-
-
-                        <button
-                            onclick="
-                                visualizarAtestado(
-                                    ${chamada.id},
-                                    ${alunoId}
-                                )
-                            "
-                        >
-                            👁️ Ver atestado
-                        </button>
-
-                        `
-
-                        :
-
-                        `
-
-                        <p>
-                            📎 Nenhum atestado anexado
-                        </p>
-
-                        `
-                    }
-
-                    `
-
-                    :
-
-                    ""
-
-                }
-
+                ${linhas}
             `;
 
-
-            lista.appendChild(
-                div
-            );
-
+            lista.appendChild(div);
         }
     );
 
-
-    if (
-        chamadasOrdenadas.length === 0
-    ) {
-
+    if (chamadasOrdenadas.length === 0) {
         lista.innerHTML = `
-
             <p>
-                Nenhuma chamada registrada
-                para este aluno.
+                Nenhuma chamada registrada para este aluno.
             </p>
-
         `;
-
     }
 }
 
@@ -3060,21 +2849,10 @@ function gerarPDFRelatorio() {
             chamadasDaTurma.forEach(
                 chamada => {
 
-                    const peso =
-                        chamada.aulaDupla
-                            ? 2
-                            : 1;
-
-
-                    totalAulas +=
-                        peso;
-
-
                     const registro =
                         chamada.alunos.find(
                             item =>
-                                item.alunoId ===
-                                aluno.id
+                                item.alunoId === aluno.id
                         );
 
 
@@ -3083,37 +2861,40 @@ function gerarPDFRelatorio() {
                     }
 
 
-                    if (
-                        registro.status ===
-                        "presente"
-                    ) {
-
-                        presencas +=
-                            peso;
-
-                    }
+                    const situacoes =
+                        obterSituacoesRegistro(
+                            chamada,
+                            registro
+                        );
 
 
-                    else if (
-                        registro.status ===
-                        "falta"
-                    ) {
-
-                        faltas +=
-                            peso;
-
-                    }
+                    totalAulas +=
+                        situacoes.length;
 
 
-                    else if (
-                        registro.status ===
-                        "justificada"
-                    ) {
+                    situacoes.forEach(
+                        situacao => {
 
-                        justificadas +=
-                            peso;
+                            if (
+                                situacao.status === "presente"
+                            ) {
+                                presencas++;
+                            }
 
-                    }
+                            else if (
+                                situacao.status === "falta"
+                            ) {
+                                faltas++;
+                            }
+
+                            else if (
+                                situacao.status === "justificada"
+                            ) {
+                                justificadas++;
+                            }
+
+                        }
+                    );
 
                 }
             );
