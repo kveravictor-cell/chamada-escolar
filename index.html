@@ -10,20 +10,20 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>📚 Chamada Escolar</title>
+    <title>📚 Chamada e Notas</title>
 
-    <link rel="manifest" href="/chamada-escolar/manifest.json">
+    <link rel="manifest" href="./manifest.json">
 
     <link
             rel="icon"
             type="image/png"
             sizes="192x192"
-            href="/chamada-escolar/icon-192.png"
+            href="./icon-192.png"
     >
 
     <link
     rel="apple-touch-icon"
-    href="/chamada-escolar/icon-192.png"
+    href="./icon-192.png"
 >
 
     <meta
@@ -71,7 +71,7 @@
                     </span>
 
                     <span>
-                        Chamada Escolar
+                        Chamada e Notas
                     </span>
 
                 </div>
@@ -107,11 +107,11 @@
 
                 <div>
                     <strong>
-                        Chamada Escolar
+                        Chamada e Notas
                     </strong>
 
                     <small>
-                        Sistema de frequência
+                        Frequência e avaliações
                     </small>
                 </div>
 
@@ -281,11 +281,11 @@
             <div class="menu-rodape">
 
                 <small>
-                    Chamada Escolar
+                    Chamada e Notas
                 </small>
 
                 <small>
-                    Versão 1.0
+                    Versão 2.0
                 </small>
 
             </div>
@@ -629,6 +629,11 @@
                 <hr>
 
 
+                <h2>Avaliações</h2>
+                <button type="button" onclick="abrirNotas()">Lançar notas</button>
+
+                <hr>
+
                 <h2>
                     📋 Nova chamada
                 </h2>
@@ -704,6 +709,35 @@
             </div>
 
 
+
+            <section id="tela-notas" class="tela oculto">
+                <h1>Notas da turma</h1>
+                <p id="notas-turma"></p>
+                <div class="notas-acoes">
+                    <button id="nova-avaliacao" type="button">Nova avaliação</button>
+                    <button class="botao-secundario" type="button" onclick="voltarTurma()">Voltar para a turma</button>
+                </div>
+                <p id="notas-status" role="status"></p>
+                <form id="form-avaliacao" class="oculto">
+                    <h2 id="avaliacao-titulo">Nova avaliação</h2>
+                    <div class="notas-campos">
+                        <label for="avaliacao-nome">Nome da avaliação
+                            <input id="avaliacao-nome" type="text" required maxlength="100">
+                        </label>
+                        <label for="avaliacao-data">Data
+                            <input id="avaliacao-data" type="date" required>
+                        </label>
+                    </div>
+                    <p>Use a escala de 0 a 10. Deixe em branco quando a nota ainda estiver pendente.</p>
+                    <div id="avaliacao-alunos"></div>
+                    <div class="notas-acoes">
+                        <button type="submit">Salvar notas</button>
+                        <button id="cancelar-avaliacao" class="botao-secundario" type="button">Cancelar</button>
+                    </div>
+                </form>
+                <h2>Avaliações lançadas</h2>
+                <div id="lista-avaliacoes"></div>
+            </section>
 
             <!-- =====================================
                  CADASTRO DE ALUNO
@@ -955,6 +989,7 @@
 
     <script src="libs/jspdf.umd.min.js"></script>
     <script src="app.js"></script>
+    <script src="notas.js"></script>
 
 
     <script>
@@ -964,7 +999,7 @@
             window.addEventListener("load", () => {
 
                 navigator.serviceWorker
-                    .register("/chamada-escolar/service-worker.js")
+                    .register("./service-worker.js")
                     .then(() => {
 
                         console.log(

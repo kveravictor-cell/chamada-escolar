@@ -1322,3 +1322,36 @@ hr {
         margin-bottom: 0;
     }
 }
+.notas-acoes, .notas-campos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+}
+.notas-acoes { margin-block: 1rem; }
+.notas-acoes button { width: auto; max-width: 100%; margin: 0; }
+.notas-campos label { flex: 1 1 12rem; }
+#form-avaliacao, .avaliacao-card {
+    padding: 1rem;
+    margin-block: 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: .75rem;
+}
+#avaliacao-alunos { display: grid; gap: .5rem; }
+.nota-aluno {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    align-items: center;
+    gap: .75rem;
+}
+.nota-aluno span, .avaliacao-card dt { overflow-wrap: anywhere; }
+.nota-aluno input { width: 100%; margin: 0; }
+.avaliacao-card summary { cursor: pointer; font-weight: 600; }
+.avaliacao-card dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem 1rem;
+    margin-block: .75rem;
+}
+.avaliacao-card dd { margin: 0; text-align: right; }
+#notas-status:not(:empty) { font-weight: 600; }

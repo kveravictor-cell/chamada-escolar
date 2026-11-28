@@ -10,14 +10,21 @@ console.log("jsPDF disponível:", typeof window.jspdf?.jsPDF);
 // DADOS
 // ==========================================
 
-let turmas =
-    JSON.parse(localStorage.getItem("turmas")) || [];
+const CHAVE_DIARIO = "chamada-e-notas:diario:v1";
+const diarioSalvo = localStorage.getItem(CHAVE_DIARIO);
+const diario = diarioSalvo === null ? {
+    turmas: JSON.parse(localStorage.getItem("turmas") || "[]"),
+    alunos: JSON.parse(localStorage.getItem("alunos") || "[]"),
+    chamadas: JSON.parse(localStorage.getItem("chamadas") || "[]")
+} : JSON.parse(diarioSalvo);
+let turmas = diario.turmas || [];
+let alunos = diario.alunos || [];
+let chamadas = diario.chamadas || [];
+let avaliacoes = diario.avaliacoes || [];
 
-let alunos =
-    JSON.parse(localStorage.getItem("alunos")) || [];
-
-let chamadas =
-    JSON.parse(localStorage.getItem("chamadas")) || [];
+function salvarDiario(dados = { turmas, alunos, chamadas, avaliacoes }) {
+    localStorage.setItem(CHAVE_DIARIO, JSON.stringify(dados));
+}
 
 
 // ==========================================
@@ -45,38 +52,7 @@ mostrarTurmas();
 // ==========================================
 
 function esconderTodasAsTelas() {
-
-    document
-        .getElementById("tela-inicial")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-cadastro")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-turma")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-cadastro-aluno")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-chamada")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-historico")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-relatorio")
-        .classList.add("oculto");
-
-    document
-        .getElementById("tela-detalhes-aluno")
-        .classList.add("oculto");
+    document.querySelectorAll(".tela").forEach(tela => tela.classList.add("oculto"));
 }
 
 
@@ -147,10 +123,7 @@ function salvarTurma() {
     );
 
 
-    localStorage.setItem(
-        "turmas",
-        JSON.stringify(turmas)
-    );
+    salvarDiario();
 
 
     document
@@ -458,10 +431,7 @@ function salvarAluno() {
     );
 
 
-    localStorage.setItem(
-        "alunos",
-        JSON.stringify(alunos)
-    );
+    salvarDiario();
 
 
     voltarTurma();
@@ -1414,10 +1384,7 @@ function salvarChamada() {
             );
 
         try {
-            localStorage.setItem(
-                "chamadas",
-                JSON.stringify(chamadas)
-            );
+            salvarDiario();
         }
         catch (erro) {
             console.error(erro);
@@ -1465,10 +1432,7 @@ function salvarChamada() {
     chamadas.push(registro);
 
     try {
-        localStorage.setItem(
-            "chamadas",
-            JSON.stringify(chamadas)
-        );
+        salvarDiario();
     }
     catch (erro) {
         chamadas.pop();
@@ -2018,29 +1982,12 @@ function editarNomeAlunoHistorico(
 
 
     // ==========================================
-    // SALVAR ALUNOS
-    // ==========================================
-
-    localStorage.setItem(
-        "alunos",
-        JSON.stringify(
-            alunos
-        )
-    );
-
-
-    // ==========================================
     // SALVAR CHAMADAS
     // ==========================================
 
     try {
 
-        localStorage.setItem(
-            "chamadas",
-            JSON.stringify(
-                chamadas
-            )
-        );
+        salvarDiario();
 
     }
 
@@ -3118,6 +3065,7 @@ function iniciarNovoSemestre() {
         "❌ Todas as faltas\n" +
         "❌ Todas as justificativas\n" +
         "❌ Todos os atestados\n" +
+        "❌ Todas as avaliações e notas\n" +
         "❌ Todo o histórico de frequência\n\n" +
 
         "⚠️ Esta ação não poderá ser desfeita pelo aplicativo.\n\n" +
@@ -3161,34 +3109,11 @@ function iniciarNovoSemestre() {
     // APAGA TODOS OS DADOS
     // ==========================================
 
+    salvarDiario({ turmas: [], alunos: [], chamadas: [], avaliacoes: [] });
     turmas = [];
-
     alunos = [];
-
     chamadas = [];
-
-
-    // ==========================================
-    // LIMPA O LOCALSTORAGE
-    // ==========================================
-
-    localStorage.removeItem("turmas");
-
-    localStorage.removeItem("alunos");
-
-    localStorage.removeItem("chamadas");
-
-
-    // ==========================================
-    // LIMPA OUTROS DADOS RELACIONADOS
-    // ==========================================
-
-    // Remove possíveis registros adicionais
-    // usados pelo sistema.
-
-    localStorage.removeItem("historico");
-
-    localStorage.removeItem("frequencia");
+    avaliacoes = [];
 
 
     // ==========================================
@@ -3230,7 +3155,7 @@ function fazerBackup() {
 
     const dadosBackup = {
 
-        versao: "1.0",
+        versao: "2.0",
 
         dataBackup:
             new Date().toISOString(),
@@ -3239,7 +3164,9 @@ function fazerBackup() {
 
         alunos: alunos,
 
-        chamadas: chamadas
+        chamadas: chamadas,
+
+        avaliacoes: avaliacoes
 
     };
 
@@ -3287,7 +3214,7 @@ function fazerBackup() {
 
 
     link.download =
-        `backup_chamada_escolar_${data}.json`;
+        `backup_chamada_e_notas_${data}.json`;
 
 
     document.body.appendChild(
@@ -3387,7 +3314,8 @@ function restaurarBackup(event) {
                     ) ||
                     !Array.isArray(
                         dados.chamadas
-                    )
+                    ) ||
+                    !validarAvaliacoes(dados.avaliacoes, dados.turmas, dados.alunos)
                 ) {
 
                     alert(
@@ -3437,45 +3365,14 @@ function restaurarBackup(event) {
                 // RESTAURAR DADOS
                 // ==================================
 
-                turmas =
-                    dados.turmas;
-
-
-                alunos =
-                    dados.alunos;
-
-
-                chamadas =
-                    dados.chamadas;
-
-
-                // ==================================
-                // SALVAR NO LOCALSTORAGE
-                // ==================================
-
-                localStorage.setItem(
-                    "turmas",
-                    JSON.stringify(
-                        turmas
-                    )
-                );
-
-
-                localStorage.setItem(
-                    "alunos",
-                    JSON.stringify(
-                        alunos
-                    )
-                );
-
-
-                localStorage.setItem(
-                    "chamadas",
-                    JSON.stringify(
-                        chamadas
-                    )
-                );
-
+                const restaurado = {
+                    turmas: dados.turmas,
+                    alunos: dados.alunos,
+                    chamadas: dados.chamadas,
+                    avaliacoes: dados.avaliacoes ?? []
+                };
+                salvarDiario(restaurado);
+                ({ turmas, alunos, chamadas, avaliacoes } = restaurado);
 
                 // ==================================
 // ATUALIZAR A TELA
