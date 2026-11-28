@@ -1,6 +1,7 @@
 const formularioAvaliacao = document.getElementById("form-avaliacao");
 const listaAvaliacoes = document.getElementById("lista-avaliacoes");
 const statusNotas = document.getElementById("notas-status");
+const erroAvaliacao = document.getElementById("avaliacao-erro");
 let avaliacaoEmEdicao = null;
 
 function validarAvaliacoes(registros, turmasBackup, alunosBackup) {
@@ -35,6 +36,7 @@ function abrirNotas() {
 
 function fecharAvaliacao() {
     formularioAvaliacao.reset();
+    erroAvaliacao.textContent = "";
     formularioAvaliacao.classList.add("oculto");
     avaliacaoEmEdicao = null;
 }
@@ -70,12 +72,12 @@ function editarAvaliacao(avaliacao = null) {
         campo.setAttribute("aria-label", "Nota de " + aluno.nome);
         const nota = avaliacao?.notas[aluno.id];
         campo.value = nota === undefined ? "" : String(nota).replace(".", ",");
-        campo.addEventListener("input", () => campo.setCustomValidity(""));
         rotulo.append(nomeAluno, campo);
         campos.append(rotulo);
     }
 
     statusNotas.textContent = "";
+    erroAvaliacao.textContent = "";
     formularioAvaliacao.classList.remove("oculto");
     nome.focus();
 }
@@ -85,7 +87,9 @@ function atualizarAvaliacoes(registros, mensagem) {
         salvarDiario({ turmas, alunos, chamadas, avaliacoes: registros });
     } catch (erro) {
         console.error(erro);
-        statusNotas.textContent = "Não foi possível salvar. Verifique o espaço de armazenamento do navegador.";
+        const destino = formularioAvaliacao.classList.contains("oculto") ? statusNotas : erroAvaliacao;
+        destino.textContent = "Não foi possível salvar. Verifique se o navegador permite armazenar dados e se há espaço disponível.";
+        destino.scrollIntoView({ block: "nearest" });
         return;
     }
 
@@ -93,15 +97,35 @@ function atualizarAvaliacoes(registros, mensagem) {
     fecharAvaliacao();
     mostrarAvaliacoes();
     statusNotas.textContent = mensagem;
+    statusNotas.focus();
+}
+
+function gerarIdAvaliacao() {
+    const prefixo = "avaliacao-" + Date.now().toString(36);
+    let id = prefixo;
+    let sufixo = 0;
+    while (avaliacoes.some(avaliacao => avaliacao.id === id)) {
+        sufixo += 1;
+        id = prefixo + "-" + sufixo;
+    }
+    return id;
 }
 
 function salvarAvaliacao(evento) {
     evento.preventDefault();
+    erroAvaliacao.textContent = "";
     const campoNome = document.getElementById("avaliacao-nome");
     const nome = campoNome.value.trim();
     if (!nome) {
-        campoNome.value = "";
-        campoNome.reportValidity();
+        erroAvaliacao.textContent = "Informe o nome da avaliação.";
+        campoNome.focus();
+        return;
+    }
+
+    const campoData = document.getElementById("avaliacao-data");
+    if (!campoData.value || !campoData.validity.valid) {
+        erroAvaliacao.textContent = "Informe uma data válida para a avaliação.";
+        campoData.focus();
         return;
     }
 
@@ -112,18 +136,18 @@ function salvarAvaliacao(evento) {
 
         const nota = Number(valor);
         if (!/^\d+(\.\d{1,2})?$/.test(valor) || nota > 10) {
-            campo.setCustomValidity("Digite uma nota de 0 a 10 com até duas casas decimais.");
-            campo.reportValidity();
+            erroAvaliacao.textContent = campo.getAttribute("aria-label") + ": use uma nota de 0 a 10 com até duas casas decimais.";
+            campo.focus();
             return;
         }
         notas[campo.dataset.alunoId] = nota;
     }
 
     const avaliacao = {
-        id: avaliacaoEmEdicao?.id ?? crypto.randomUUID(),
+        id: avaliacaoEmEdicao?.id ?? gerarIdAvaliacao(),
         turmaId: turmaAtual.id,
         nome,
-        data: document.getElementById("avaliacao-data").value,
+        data: campoData.value,
         notas
     };
     const registros = avaliacoes.filter(registro => registro.id !== avaliacao.id);

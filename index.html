@@ -717,8 +717,8 @@
                     <button id="nova-avaliacao" type="button">Nova avaliação</button>
                     <button class="botao-secundario" type="button" onclick="voltarTurma()">Voltar para a turma</button>
                 </div>
-                <p id="notas-status" role="status"></p>
-                <form id="form-avaliacao" class="oculto">
+                <p id="notas-status" role="status" tabindex="-1"></p>
+                <form id="form-avaliacao" class="oculto" novalidate>
                     <h2 id="avaliacao-titulo">Nova avaliação</h2>
                     <div class="notas-campos">
                         <label for="avaliacao-nome">Nome da avaliação
@@ -730,6 +730,7 @@
                     </div>
                     <p>Use a escala de 0 a 10. Deixe em branco quando a nota ainda estiver pendente.</p>
                     <div id="avaliacao-alunos"></div>
+                    <p id="avaliacao-erro" role="alert" style="color: #b91c1c"></p>
                     <div class="notas-acoes">
                         <button type="submit">Salvar notas</button>
                         <button id="cancelar-avaliacao" class="botao-secundario" type="button">Cancelar</button>
@@ -989,7 +990,7 @@
 
     <script src="libs/jspdf.umd.min.js"></script>
     <script src="app.js"></script>
-    <script src="notas.js"></script>
+    <script src="notas.js?v=3"></script>
 
 
     <script>

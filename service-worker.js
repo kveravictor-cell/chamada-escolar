@@ -1,6 +1,6 @@
-const CACHE_NAME = "chamada-e-notas-v2";
+const CACHE_NAME = "chamada-e-notas-v3";
 const ARQUIVOS = [
-    "./", "./index.html", "./style.css", "./app.js", "./notas.js",
+    "./", "./index.html", "./style.css", "./app.js", "./notas.js?v=3",
     "./manifest.json", "./icon-192.png", "./icon-512.png", "./libs/jspdf.umd.min.js"
 ];
 
